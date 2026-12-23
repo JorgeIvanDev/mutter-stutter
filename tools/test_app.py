@@ -2,7 +2,8 @@
 """End-to-end tests for Mutter Stutter V0.11.0, run in real Chromium against the real app (not a fixture).
 
 usage: test_app.py APP_DIR BASELINE_DIR [SHOT_DIR]
-Synthetic data and Chromium's fake microphone/camera only. Exits non-zero if anything fails."""
+Synthetic data and Chromium's fake microphone/camera only. Exits non-zero if anything fails.
+BROWSER=webkit runs it in the engine Safari is built on, with a phone's touch screen, minus the tests that need the fake microphone or camera."""
 import functools,hashlib,http.server,io,json,os,re,sys,tempfile,threading,time,traceback
 from pathlib import Path
 from PIL import Image,ImageChops
@@ -26,6 +27,7 @@ Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[v],speak:u
 DENY="navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('no','NotAllowedError'))"
 COPIES="Object.keys(localStorage).filter(k=>k.startsWith('mutter-v1-damaged-'))"
 TOUR="""()=>{for(const m of ['home','phrases','bank','checks','coach','results','history','keep'])nav(m);weekly();for(const go of [()=>daily(),()=>check('f'),()=>check('m'),()=>silly('f','fa')]){go();for(let k=0;k<3;k++)advanceRep('manual');next('help')}nav('history');nav('home')}"""
+KIND=os.environ.get('BROWSER','chromium'); FAKE=('Side by side with your V0.9.1','Three recorded reps','Recording stops','Mirror','Fixed: leaving','Private','Silly phrases: record','Screen stays')      # need Chromium's fake microphone, camera or full control of the page clock
 res=[]; T=[]
 def test(name):
     def d(f): T.append((name,f)); return f
@@ -33,7 +35,7 @@ def test(name):
 class Ctx:
     """fresh browser profile; collects console errors and every request"""
     def __init__(s,b,url=NEW,w=390,h=844,init=(),store=None,service_workers='block',**k):
-        s.c=b.new_context(viewport={'width':w,'height':h},accept_downloads=True,permissions=['microphone','camera'],service_workers=service_workers,**k); s.p=s.c.new_page(); s.err=[]; s.req=[]
+        s.c=b.new_context(viewport={'width':w,'height':h},accept_downloads=True,service_workers=service_workers,**({'permissions':['microphone','camera']} if KIND=='chromium' else {'has_touch':True,'is_mobile':w<768}),**k); s.p=s.c.new_page(); s.err=[]; s.req=[]
         s.p.on('pageerror',lambda e:s.err.append(str(e))); s.p.on('console',lambda m:s.err.append(m.text) if m.type=='error' else None); s.p.on('request',lambda r:s.req.append((r.method,r.url)))
         for i in init: s.p.add_init_script(i)
         if store is not None: s.p.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('mutter-v1',%s)}"%json.dumps(store if isinstance(store,str) else json.dumps(store)))
@@ -437,9 +439,10 @@ def _(b):
 if __name__=='__main__':
     only=os.environ.get('ONLY'); t0=time.time()
     with sync_playwright() as p:
-        b=p.chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']); v=b.version
+        b=p.chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']) if KIND=='chromium' else getattr(p,KIND).launch(); v=b.version
         for n,f in T:
             if only and only.lower() not in n.lower(): continue
+            if KIND!='chromium' and n.startswith(FAKE): continue
             t=time.time()
             try: note=f(b); res.append((True,n,note))
             except Exception as e: res.append((False,n,(str(e) or repr(e)).split('\n')[0][:400])); traceback.print_exc() if os.environ.get('TRACE') else None
@@ -457,4 +460,4 @@ if __name__=='__main__':
                     else: x.p.wait_for_function("document.querySelector('.intro img').complete")
                     x.p.screenshot(path=str(SHOTS/f'{i}.png'))
         b.close()
-    bad=[r for r in res if not r[0]]; print(f'\n{len(res)-len(bad)} of {len(res)} passed · Chromium {v} · {time.time()-t0:.0f}s'); sys.exit(bool(bad))
+    bad=[r for r in res if not r[0]]; print(f'\n{len(res)-len(bad)} of {len(res)} passed · {KIND.title()} {v} · {time.time()-t0:.0f}s'); sys.exit(bool(bad))
