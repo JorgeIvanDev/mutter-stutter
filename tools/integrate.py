@@ -99,6 +99,7 @@ for r in rep:
 shutil.copy2(hero,out/'mouth/v1/hero.webp')
 used={i:[i] for i in ids if i not in VOWELS}|{'vowels':{'ah':['ah'],'ee':['ee'],'oo':['oo']},'blends':{'play':['p','l'],'stop':['s','t'],'flag':['f','l']}}
 (out/'mouth/v1/manifest.json').write_text(json.dumps({'version':1,'size':[W,Hh],'format':'animated WebP, loop forever; -still.webp is shown for reduced motion and while loading','sounds':used,'files':man},indent=1)+'\n')
-(out/'vercel.json').write_text(json.dumps({'headers':[{'source':'/mouth/v1/(.*)','headers':[{'key':'Cache-Control','value':'public, max-age=31536000, immutable'}]}]},indent=2)+'\n')
+vj=base/'vercel.json'; vc=json.loads(vj.read_text()) if vj.exists() else {}
+(out/'vercel.json').write_text(json.dumps(vc|{'headers':[{'source':'/mouth/v1/(.*)','headers':[{'key':'Cache-Control','value':'public, max-age=31536000, immutable'}]}]},indent=2)+'\n')
 print(len(log),'edits;',len(ids),'loops; index.html',(base/'index.html').stat().st_size,'->',(out/'index.html').stat().st_size,'bytes')
 for l in log: print('  -',l)
