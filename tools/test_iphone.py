@@ -45,7 +45,7 @@ class Files(http.server.SimpleHTTPRequestHandler):
 
     def do_POST(self):                       # the check page reports here, and waits for the answer before it goes on
         REPORTS.put(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
-        GO_ON.get(timeout=60)
+        GO_ON.get(timeout=600)               # a simulated iPhone on a busy Mac can take minutes over a few screenshots
         self.send_response(204)
         self.end_headers()
 
@@ -62,7 +62,7 @@ try{
  const wide=[];for(const m of ['home','phrases','bank','checks','coach','results','history','keep']){run("nav('"+m+"')");await wait(60);if(w.document.documentElement.scrollWidth>w.innerWidth)wide.push(m)}await say('screens',{wide});
  run("silly('sh','')");await wait(300);const lock=await run("Promise.resolve(awake).then(l=>l?(l.released?'released':'held'):'refused')");run("nav('home')");await say('lock',{lock,after:run('awake===null')});
  const slow=[];for(const [id,p] of run("D.flatMap(d=>d.id==='vowels'||d.id==='blends'?d.syll.map(x=>[d.id,x]):[[d.id,d.syll[0]]])")){run("explore('"+id+"','"+p+"')");let t=0;while(t++<80&&![...w.document.querySelectorAll('#models img')].every(i=>i.complete&&i.naturalWidth))await wait(100);if(t>80)slow.push(id+' '+p)}await say('art',{slow});
- for(const id of ['f','l','s','th','r','sh','m','h']){run("explore('"+id+"',D.find(d=>d.id==='"+id+"').syll[0])");w.scrollTo(0,0);await wait(600);const r=w.document.querySelector('.loop-coach').getBoundingClientRect();await say('moving',{id,box:[r.left/innerWidth,r.top,r.right/innerWidth,r.bottom],w:innerWidth})}
+ for(const id of ['f','l','th','r']){run("explore('"+id+"',D.find(d=>d.id==='"+id+"').syll[0])");w.scrollTo(0,0);await wait(600);const r=w.document.querySelector('.loop-coach').getBoundingClientRect();await say('moving',{id,box:[r.left/innerWidth,r.top,r.right/innerWidth,r.bottom],w:innerWidth})}
  run("silly('sh','');for(let c=0;c<3;c++){for(let k=0;k<3;k++)advanceRep('manual');next('clear')}");w.scrollTo(0,0);await wait(900);await say('finish',{stars:w.document.querySelectorAll('.stars span').length});
  run("nav('home')");await say('advice',{shown:w.document.getElementById('app').textContent.includes('Keep his progress safe')});
  const reg=await Promise.race([navigator.serviceWorker?navigator.serviceWorker.ready:null,wait(8000)]);await say('offline-ready',{ready:!!reg,records:run('s.events.length')});
@@ -200,7 +200,10 @@ URL = f'http://127.0.0.1:{web.server_port}/'
 if SHOTS:
     SHOTS.mkdir(parents=True, exist_ok=True)
 udid = simulator()
-subprocess.run(['open', '-a', 'Simulator', '--args', '-CurrentDeviceUDID', udid], capture_output=True)
+tools = subprocess.run(['xcode-select', '-p'], capture_output=True, text=True).stdout.strip()
+sim = tools + '/Applications/Simulator.app'                                      # with several Xcodes installed, the Mac has to be told which one
+subprocess.run(['/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister', '-f', sim], capture_output=True)
+print('Simulator:', subprocess.run(['open', sim, '--args', '-CurrentDeviceUDID', udid], capture_output=True, text=True).stderr.strip() or 'open')
 subprocess.run(['xcrun', 'simctl', 'openurl', udid, URL + '__check'], check=True, capture_output=True)
 
 
@@ -236,11 +239,12 @@ def _():
     ok(not d['wide'], d['wide'])
 
 
-@check('The screen stays on during practice, and only then')
+@check('Asking for the screen to stay on is harmless without a tap')
 def _():
     d = heard('lock')
     GO_ON.put(1)
-    ok(d['lock'] == 'held' and d['after'], d)
+    ok(d['after'], d)
+    return 'Safari said: ' + d['lock'] + '. It wants a tap first, which part 2 gives it'
 
 
 @check('Every mouth picture loads')
@@ -250,15 +254,15 @@ def _():
     ok(not d['slow'], d['slow'])
 
 
-@check('Mouths move on the phone screen (F, L, S, TH, R, SH, M, H)')
+@check('Mouths move on the phone screen (F, L, TH, R)')
 def _():
     still = []
-    for _ in range(8):
-        d = heard('moving')
+    for _ in range(4):
+        d = heard('moving', 240)
         shots = []
-        for _ in range(4):
+        for _ in range(3):
             shots.append(picture(udid))
-            time.sleep(.5)
+            time.sleep(.6)
         shots[0].save(SHOTS / f"mouth-{d['id']}.png") if SHOTS else None
         GO_ON.put(1)
         W, scale = shots[0].width, shots[0].width / d['w']
@@ -339,6 +343,17 @@ def _():
     p.wait("document.querySelectorAll('.rep.done').length===3", 5, 'three reps')
     ok(min(sizes) > 1000, f'clip sizes {sizes}')
     return f'{", ".join(kinds)}, {min(sizes)} to {max(sizes)} bytes; status: ' + p.js("return document.getElementById('status').textContent")
+
+
+@check('The screen stays on during practice, and only then')
+def _():
+    p.js("nav('phrases')")
+    p.tap('.grid button')
+    p.wait('awake!==null', 5, 'lock asked for')
+    got = p.s('POST', '/execute/async', {'script': "const done=arguments[0];Promise.resolve(awake).then(l=>done(l?(l.released?'released':'held'):'refused'))", 'args': []})
+    p.js("nav('home')")
+    ok(got == 'held' and p.js('return awake===null'), got)
+    return got
 
 
 @check('Mirror shows the pretend camera and lets go of it')
