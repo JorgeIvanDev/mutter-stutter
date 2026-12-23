@@ -141,11 +141,11 @@ ALL = json.loads(p.js("return JSON.stringify(D.flatMap(d=>d.id==='vowels'||d.id=
 @check('Opens, and every screen fits the phone')
 def _():
     wide = []
-    for m in ('home', 'phrases', 'bank', 'checks', 'coach', 'results', 'history'):
+    for m in ('home', 'phrases', 'bank', 'checks', 'coach', 'results', 'history', 'keep'):
         p.js(f"nav('{m}')")
         if p.js('return document.documentElement.scrollWidth>innerWidth'):
             wide.append(m)
-        if m in ('home', 'phrases', 'history'):
+        if m in ('home', 'phrases', 'history', 'keep'):
             p.shot(m)
     ok(not wide, f'too wide: {wide}')
     ok(p.js("return document.querySelector('header small').textContent").startswith('AGES'), 'header')
@@ -228,6 +228,29 @@ def _():
     return p.js("return document.getElementById('status').textContent||'no message'")
 
 
+@check('The screen stays on during practice')
+def _():
+    p.js("explore('m','ma')")
+    p.wait("awake!==null", 3, 'lock asked for')
+    got = p.s('POST', '/execute/async', {'script': "const done=arguments[0];Promise.resolve(awake).then(l=>done(l?(l.released?'released':'held'):'refused'))", 'args': []})
+    p.js("nav('home')")
+    ok(p.js('return awake===null'), 'still held on Home')
+    ok(got == 'held', got)
+
+
+@check('The finish: stars, the boy and one next step')
+def _():
+    p.js("silly('sh','')")
+    for _ in range(3):
+        p.js("for(let k=0;k<3;k++)advanceRep('manual');next('clear')")
+    p.wait("document.querySelector('.cheer').complete&&document.querySelectorAll('.stars span').length===9", 10, 'nine stars')
+    time.sleep(.8)
+    p.shot('finish')
+    p.js("nav('home')")
+    ok('Keep his progress safe' in p.js("return document.getElementById('app').textContent"), 'the Home Screen advice shows on an iPhone')
+    p.shot('home-advice')
+
+
 @check('Progress is still there after closing and opening the page')
 def _():
     before = p.js("return JSON.parse(localStorage.getItem('mutter-v1')).events.length")
@@ -235,6 +258,25 @@ def _():
     p.open(URL)
     ok(p.js("return JSON.parse(localStorage.getItem('mutter-v1')).events.length") == before, 'records changed')
     return f'{before} records'
+
+
+@check('Opens and practices with the server switched off')
+def _():
+    p.wait("navigator.serviceWorker.controller", 15, 'offline helper in charge')
+    p.js("explore('sh','shah')")
+    p.wait("[...document.querySelectorAll('#models img')].every(i=>i.complete&&i.naturalWidth)", 20, 'SH')
+    time.sleep(1.5)
+    port = web.server_port
+    web.shutdown()
+    web.server_close()
+    p.open(URL)
+    ok('Train your' in p.js("return document.getElementById('app').textContent"), 'did not open')
+    p.js("explore('sh','shah')")
+    p.wait("[...document.querySelectorAll('#models img')].every(i=>i.complete&&i.naturalWidth)", 10, 'SH offline')
+    p.js("advanceRep('manual')")
+    p.shot('offline')
+    globals()['web'] = serve(port)
+    return 'the page, the SH animation and saving all worked'
 
 
 @check('What this Safari supports')

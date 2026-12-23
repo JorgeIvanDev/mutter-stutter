@@ -3,13 +3,21 @@ name: iPhone check
 on:
   push:
     branches: ['**']
-    paths: ['index.html', 'sw.js', 'manifest.webmanifest', 'mouth/**', 'tools/test_iphone.py', '.github/workflows/iphone.yml']
+    paths: ['index.html', 'sw.js', 'manifest.webmanifest', 'mouth/**', 'icons/**', 'tools/test_iphone.py', '.github/workflows/iphone.yml']
+  workflow_dispatch:
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   iphone:
-    runs-on: macos-latest
-    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, macos-15-intel]   # two kinds of Mac, because one is sometimes out of capacity
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: What is here
@@ -25,6 +33,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-shots
+          name: iphone-shots-${{ matrix.mac }}
           path: shots
           if-no-files-found: ignore

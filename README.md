@@ -4,12 +4,14 @@ Parent-guided speech practice for ages 4 to 5. One static page: no build step, n
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app (V0.10.0) |
+| `index.html` | The whole app (V0.11.0) |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Opening without a signal, and the Home Screen app |
 | `mouth/v1/` | 27 looping mouth animations, a still for each, the home character, `manifest.json` |
 | `docs/REVIEW.md` | What changed since V0.9.1, test results, known gaps |
 | `docs/SOURCES.md` | Source for every mouth shape and for the phrase rules |
 | `docs/PHRASES.md` | All 120 silly phrases, for people to read through |
 | `tools/test_app.py` | End-to-end tests against the real app |
+| `tools/test_iphone.py` | The same app in real iPhone Safari on a simulated iPhone. GitHub runs it on every change |
 | `tools/phrases.py` | Checks every silly phrase by how it is pronounced |
 | `tools/mouth/` | The art pipeline that makes `mouth/v1/` from the five artwork sheets |
 | `tools/integrate.py` | A record: the exact edits that turned V0.9.1 into V0.9.2. Later changes are ordinary commits |
@@ -22,7 +24,7 @@ Parent-guided speech practice for ages 4 to 5. One static page: no build step, n
 
 Needs Python 3, Pillow, and Playwright with Chromium. The comparison tests need the V0.9.1 folder.
 
-    git worktree add ../v0.9.1 main
+    git worktree add ../v0.9.1 01cedef
     python3 tools/test_app.py . ../v0.9.1
 
 ## Change a phrase
@@ -45,4 +47,5 @@ Needs OpenCV, NumPy, SciPy and Pillow, plus the folder with `sheet-1.png` to `sh
 
 - This repository deploys to its own Vercel project, `mutter-stutter-preview`. Do not connect it to `mutter-stutter`, the live app.
 - `ignoreCommand` in `vercel.json` makes Vercel skip production builds, so merging to `main` releases nothing. Remove that line when you want to release from Git.
-- Files in `mouth/v1/` are cached for a year. Put changed art in `mouth/v2/`.
+- Files in `mouth/v1/` are cached for a year, and `sw.js` keeps its own copy. Put changed art in `mouth/v2/`.
+- The `latest` branch follows `main`. Its preview link never changes.
