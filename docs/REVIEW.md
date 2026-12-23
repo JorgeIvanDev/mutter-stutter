@@ -1,4 +1,4 @@
-# V0.11.0 for independent review
+# V0.11.1 for independent review
 
 ## New in this version: better on a real phone
 

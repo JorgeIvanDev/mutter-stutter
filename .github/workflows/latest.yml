@@ -1,0 +1,20 @@
+name: Newest preview
+# Keeps the permanent preview link on the newest main:
+# https://mutter-stutter-preview-git-latest-jorgeivandevs-projects.vercel.app
+# Vercel skips a commit it has already seen, so the latest branch gets one empty commit of its own on top of main.
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name Claude
+          git config user.email noreply@anthropic.com
+          git commit --quiet --allow-empty -m "Preview of main at ${GITHUB_SHA::7}"
+          git push --force origin HEAD:refs/heads/latest

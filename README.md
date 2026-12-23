@@ -4,7 +4,7 @@ Parent-guided speech practice for ages 4 to 5. One static page: no build step, n
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app (V0.11.0) |
+| `index.html` | The whole app (V0.11.1) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Opening without a signal, and the Home Screen app |
 | `mouth/v1/` | 27 looping mouth animations, a still for each, the home character, `manifest.json` |
 | `docs/REVIEW.md` | What changed since V0.9.1, test results, known gaps |
@@ -48,4 +48,4 @@ Needs OpenCV, NumPy, SciPy and Pillow, plus the folder with `sheet-1.png` to `sh
 - This repository deploys to its own Vercel project, `mutter-stutter-preview`. Do not connect it to `mutter-stutter`, the live app.
 - `ignoreCommand` in `vercel.json` makes Vercel skip production builds, so merging to `main` releases nothing. Remove that line when you want to release from Git.
 - Files in `mouth/v1/` are cached for a year, and `sw.js` keeps its own copy. Put changed art in `mouth/v2/`.
-- The `latest` branch is `main` again, so that Vercel builds a preview of it. After each merge: `git push origin main:latest`. Its link never changes: https://mutter-stutter-preview-git-latest-jorgeivandevs-projects.vercel.app
+- One preview link never changes and always shows the newest `main`. GitHub updates it after every merge (`latest.yml`): https://mutter-stutter-preview-git-latest-jorgeivandevs-projects.vercel.app
