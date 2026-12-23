@@ -1,6 +1,24 @@
-# V0.9.3 for independent review
+# V0.10.0 for independent review
 
-## New since the first review
+## New in this version: silly phrases
+
+The owner asked for phrases that practice one sound, such as "My shoe is in the shower." Home now has a **Silly phrases** button. Pick one of the 30 sounds and three phrases open, one at a time, on the ordinary practice card: same mouth loop, three reps, recording, playback and parent rating. The target letters are green and underlined. There are 120 phrases, four for each sound, and each visit starts with the ones not said for longest. `docs/PHRASES.md` has the full list.
+
+| Rule for every phrase | How it is checked |
+|---|---|
+| It holds its sound at least twice, and every one is marked | By pronunciation, not spelling. `tools/phrases.py` uses the CMU Pronouncing Dictionary |
+| It never holds the sound a child is most likely to say instead, such as S in an SH phrase or W in an R phrase | Same tool. As a test of the tool, 53 swap sounds were put in on purpose and all were caught |
+| It takes three lines at most, with nothing off screen | All 120 drawn at five widths, from 320 px |
+
+**Saved data.** Reps and ratings are saved under the sound's own ID, with the phrase as the word. Totals, streaks and backups work as before, and a backup made here still imports into V0.9.1.
+
+**Daily training ignores phrase records**, so a hard phrase cannot send a child back to syllables. Without that filter, 115 of 200 random histories would have got different daily cards.
+
+**What changed in `index.html`:** the `PHRASES` table, `silly()`, `promptHTML()`, the Home button and the new screen. The Mouth coach grid moved into `soundGrid()` so both screens share it. `observations()` and `planWorkout()` each gained one filter. In My Words, anything over 20 characters now uses the smaller text.
+
+**Not checked:** Claude wrote the phrases, not a speech-language pathologist. The swap sounds follow ASHA's common patterns plus a few close pairs (`docs/SOURCES.md`), so a child with a different pattern may need other phrases.
+
+## Changes made after the first review (V0.9.3)
 
 | Point raised | Result |
 |---|---|
@@ -43,7 +61,7 @@ The damage and no-room tests fail on V0.9.2, as they should.
 | Painted loops for every supported sound | Done: 27 loops, all animated, none static |
 | Built into the real practice card | Done. No play buttons, popups or extra screens |
 | Drawn (vector) faces | Removed from every screen |
-| Tests on the real app | 25 of 25 passed in Chromium (`docs/test-results.txt`) |
+| Tests on the real app | 30 of 30 passed in Chromium (`docs/test-results.txt`) |
 | Production (`mutter-stutter.vercel.app`) | Not touched |
 | Separate Vercel preview | Link and deployment ID are in the pull request |
 | Production builds from this repository | Switched off by `ignoreCommand` in `vercel.json`. Vercel labels a new project's first build Production, and the guard skipped it, so `mutter-stutter-preview` has no production deployment |

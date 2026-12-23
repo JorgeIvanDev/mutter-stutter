@@ -26,6 +26,19 @@ The positions follow standard phonetics references. **No speech-language patholo
 
 R shows bunched first because typically developing children in source 8 used bunched-only patterns more often than adults did. The practice card tells the parent that either shape can be right and keeps the existing advice to ask an SLP.
 
+## Phrases
+
+Phrases follow single words in the usual order of practice: the sound alone, syllables, words, then sentences (10, 11).
+
+Each phrase leaves out the sound a child is most likely to say instead:
+
+| Pattern | Examples | Source |
+|---|---|---|
+| Fronting | "tar" for "car", "date" for "gate", S for SH | 12, 13 |
+| Stopping | "pun" for "fun", "tee" for "see", "doo" for "zoo", "berry" for "very", "top" for "shop" or "chop", "dump" for "jump", "dat" for "that" | 12 |
+| Gliding | "wabbit" for "rabbit", "weg" for "leg" | 12 |
+| Close pairs: P and B, T and D, K and G, F and V, S and Z, CH and J, CH and SH, S and SH, TH and F or S, N and NG | | None. Added as a precaution |
+
 ## References
 
 1. Broeders and Gussenhoven, *An Introduction to American English Phonetics*, 8.3. https://opentextbooks.rug.nl/americanenglishphonetics2/chapter/8-3-place-of-articulation/
@@ -37,5 +50,10 @@ R shows bunched first because typically developing children in source 8 used bun
 7. PMC6802922, bunched and retroflex as the two most common shapes for American R. https://pmc.ncbi.nlm.nih.gov/articles/PMC6802922
 8. *Journal of Speech, Language, and Hearing Research*, 2024, R shapes in children with and without residual errors. https://pubs.asha.org/doi/10.1044/2024_JSLHR-24-00037
 9. *Journal of Speech, Language, and Hearing Research*, 2014, PMC4294189, exploring different R shapes in treatment. https://pmc.ncbi.nlm.nih.gov/articles/PMC4294189
+10. *Progression of Articulation Therapy*, parent handout, Chino Valley Unified School District. https://www.chino.k12.ca.us/cms/lib/CA01902308/Centricity/Domain/10216/ProgressionofArticulationTherapyParentHandout-1.pdf
+11. Whalen, *Articulation vs. Phonological Errors*, Pearson, 2026. https://www.pearsonassessments.com/professional-assessments/blog-webinars/blog/2026/07/articulation-vs-phonological-errors.html
+12. ASHA, *Selected Phonological Processes (Patterns)*. https://www.asha.org/practice-portal/clinical-topics/articulation-and-phonology/selected-phonological-processes/
+13. Wisconsin Department of Public Instruction, *Phonological Processes*. https://dpi.state.wi.us/sites/default/files/imce/sped/sl-phon-process-chart.pdf
+14. CMU Pronouncing Dictionary, used by `tools/phrases.py`. https://github.com/cmusphinx/cmudict
 
-Sources 1, 4, 5, 6, 7, 8 and 9 were read as search extracts and abstracts, not in full. Sources 2 and 3 were read as page summaries.
+Sources 10 to 13 were read as search extracts. Sources 1, 4, 5, 6, 7, 8 and 9 were read as search extracts and abstracts, not in full. Sources 2 and 3 were read as page summaries.
