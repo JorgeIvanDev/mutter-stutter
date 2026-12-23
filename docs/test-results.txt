@@ -1,0 +1,22 @@
+PASS Files: 27 loops really move, loop forever, match the manifest; stills are single images  [7.2 MB in all, 493 KB largest]  2.3s
+PASS Every sound opens its own moving loop on the practice card: no drawings, no animation controls  [33 loops seen moving]  67.8s
+PASS Layout: every sound fits at 320, 360, 375, 390, 430, 768, 1280 wide and phone landscape  [208 sound/size combinations]  8.4s
+PASS Side by side with your V0.9.1: same screens, same saved data at every step  [43 steps identical]  7.9s
+PASS Side by side with V0.9.1: the adaptive workout picks the same cards for 200 random histories  0.2s
+PASS Side by side with V0.9.1: cue, parent cue, example word and every button read the same for all sounds  [145 cards; only R and Blends gained a sentence]  0.4s
+PASS Three recorded reps: record, play back, advance; the loop keeps running and is never restarted  3.7s
+PASS Recording stops by itself at 12 seconds  [12.0 s]  12.2s
+PASS Microphone or camera refused: clear message, practice still works  0.4s
+PASS Mirror: opens beside the loop, is flipped like a mirror, closes, and releases the camera  0.4s
+PASS Sound check and results: ratings set and clear training targets  0.6s
+PASS My Words: add, duplicate, unsafe text, two-sound word switches loops, unknown sound has no broken picture, remove  0.6s
+PASS Progress: reps, streak and effort milestones add up  0.1s
+PASS Backup: export, then import on a second phone gives the same data; bad files change nothing  0.6s
+PASS Family sync lab stays pretend: demo rows only, real progress never touched  0.3s
+PASS Reduced motion: the phone setting shows a still picture instead of the loop  4.3s
+PASS Fixed: leaving the app no longer wipes a half-typed word; a recording still stops safely  0.8s
+PASS Saved data from older versions loads; damaged storage starts clean instead of crashing  0.3s
+PASS Slow or failed download: the right still shows at once, and the page does not jump  2.9s
+PASS Private: nothing leaves the phone. Only this site is contacted, only to download its own files  [20 requests, all same-site GET]  4.0s
+
+20 of 20 passed · Chromium 159.0.8154.112 · 132s
