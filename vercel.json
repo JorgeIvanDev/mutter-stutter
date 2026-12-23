@@ -1,3 +1,14 @@
 {
-  "ignoreCommand": "[ \"$VERCEL_ENV\" != preview ]"
+  "ignoreCommand": "[ \"$VERCEL_ENV\" != preview ]",
+  "headers": [
+    {
+      "source": "/mouth/v1/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
 }

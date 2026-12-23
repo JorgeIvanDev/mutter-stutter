@@ -1,0 +1,541 @@
+{
+ "version": 1,
+ "size": [
+  812,
+  386
+ ],
+ "format": "animated WebP, loop forever; -still.webp is shown for reduced motion and while loading",
+ "sounds": {
+  "f": [
+   "f"
+  ],
+  "l": [
+   "l"
+  ],
+  "s": [
+   "s"
+  ],
+  "th": [
+   "th"
+  ],
+  "m": [
+   "m"
+  ],
+  "p": [
+   "p"
+  ],
+  "b": [
+   "b"
+  ],
+  "n": [
+   "n"
+  ],
+  "t": [
+   "t"
+  ],
+  "d": [
+   "d"
+  ],
+  "k": [
+   "k"
+  ],
+  "g": [
+   "g"
+  ],
+  "h": [
+   "h"
+  ],
+  "w": [
+   "w"
+  ],
+  "y": [
+   "y"
+  ],
+  "ng": [
+   "ng"
+  ],
+  "z": [
+   "z"
+  ],
+  "sh": [
+   "sh"
+  ],
+  "ch": [
+   "ch"
+  ],
+  "j": [
+   "j"
+  ],
+  "v": [
+   "v"
+  ],
+  "r": [
+   "r"
+  ],
+  "dh": [
+   "dh"
+  ],
+  "zh": [
+   "zh"
+  ],
+  "vowels": {
+   "ah": [
+    "ah"
+   ],
+   "ee": [
+    "ee"
+   ],
+   "oo": [
+    "oo"
+   ]
+  },
+  "blends": {
+   "play": [
+    "p",
+    "l"
+   ],
+   "stop": [
+    "s",
+    "t"
+   ],
+   "flag": [
+    "f",
+    "l"
+   ]
+  }
+ },
+ "files": [
+  {
+   "id": "f",
+   "file": "mouth-f.webp",
+   "still": "mouth-f-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 263518,
+   "still_bytes": 28044,
+   "sha256": "6bfa4ab3b53a8e99de468e41d6d70c1ec603fef3e38f7cae039b5569128dd8ff",
+   "still_sha256": "e80873560e478ec90d9632bf8e2084a5f6d17eda29e1a0283d9ff3ef5a7bd6c0",
+   "front_painting": "F",
+   "poses": 2
+  },
+  {
+   "id": "l",
+   "file": "mouth-l.webp",
+   "still": "mouth-l-still.webp",
+   "frames": 36,
+   "loop": 0,
+   "duration_ms": 2789,
+   "width": 812,
+   "height": 386,
+   "bytes": 263600,
+   "still_bytes": 29664,
+   "sha256": "3e1373005f903aea61032de1d3992d1e61ed1422379c6c98140dc43cf97ba000",
+   "still_sha256": "bb8819b6a8cecc91b28b9edaceadaac7e92a9ae72ea4180c674a57e6a8003759",
+   "front_painting": "L",
+   "poses": 2
+  },
+  {
+   "id": "s",
+   "file": "mouth-s.webp",
+   "still": "mouth-s-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 274268,
+   "still_bytes": 28614,
+   "sha256": "008ccb2fc57bd34109e5225f253e03aa02de337fc8e458daaf20d78fc64e0e20",
+   "still_sha256": "14e1ba6bb13b74c0db44b5b3fd0247e948d7aaff4d3b4c80201248d71704d92e",
+   "front_painting": "S",
+   "poses": 2
+  },
+  {
+   "id": "th",
+   "file": "mouth-th.webp",
+   "still": "mouth-th-still.webp",
+   "frames": 36,
+   "loop": 0,
+   "duration_ms": 2789,
+   "width": 812,
+   "height": 386,
+   "bytes": 289572,
+   "still_bytes": 28716,
+   "sha256": "2813a1fda0b67abee8243bbd007c414729ae5d3113df4c2eff368eedfd7b7cc1",
+   "still_sha256": "f65a417e87a05d69393929c303e549d729c24818e0ccbba8ab04273f786a1c50",
+   "front_painting": "S",
+   "poses": 2
+  },
+  {
+   "id": "m",
+   "file": "mouth-m.webp",
+   "still": "mouth-m-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 277524,
+   "still_bytes": 28198,
+   "sha256": "96e63e2214da68e43317670e87759192ecb74fba67a6752e96194fc71306b814",
+   "still_sha256": "b29b7344647fbde4cf82e3c9d9ec291d33a6abcf2d286f06ed7177935d11ff59",
+   "front_painting": "M",
+   "poses": 2
+  },
+  {
+   "id": "p",
+   "file": "mouth-p.webp",
+   "still": "mouth-p-still.webp",
+   "frames": 25,
+   "loop": 0,
+   "duration_ms": 2596,
+   "width": 812,
+   "height": 386,
+   "bytes": 216760,
+   "still_bytes": 27144,
+   "sha256": "c6f0efb7cfd467362644035e3286c16378f3e64c02cdf6cd1cb765eacc853cc0",
+   "still_sha256": "3b982f24526e4b2dc66f040bbd46dbdbc5e61dfbc43e4a0524db9d99d889450b",
+   "front_painting": "P",
+   "poses": 3
+  },
+  {
+   "id": "b",
+   "file": "mouth-b.webp",
+   "still": "mouth-b-still.webp",
+   "frames": 25,
+   "loop": 0,
+   "duration_ms": 2596,
+   "width": 812,
+   "height": 386,
+   "bytes": 231570,
+   "still_bytes": 26774,
+   "sha256": "e28b76d24cc51fc16a34006cb630fdb7c22d736bae6583e6cd2b90b923b241f5",
+   "still_sha256": "07deecd8b731dd1846b1fc8aa2a76c72e0fcaa24f3d1006e3ebb6a4d76b56eef",
+   "front_painting": "B",
+   "poses": 3
+  },
+  {
+   "id": "n",
+   "file": "mouth-n.webp",
+   "still": "mouth-n-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 247142,
+   "still_bytes": 29584,
+   "sha256": "3cba49effdc1025590e88a0a86ffff29aa7cf163e5a6174687c4ad98ff61bc1c",
+   "still_sha256": "dbb5bb0bd0b9b656855bc1d3457536315f2e76d980868a9128abbe792e972917",
+   "front_painting": "L",
+   "poses": 2
+  },
+  {
+   "id": "t",
+   "file": "mouth-t.webp",
+   "still": "mouth-t-still.webp",
+   "frames": 25,
+   "loop": 0,
+   "duration_ms": 2596,
+   "width": 812,
+   "height": 386,
+   "bytes": 207848,
+   "still_bytes": 28802,
+   "sha256": "a5ad0d7f5c797a27c35bd8dc1094dd91d6540b49e3003222d715adef5625836f",
+   "still_sha256": "e3089163a0ffe149566eb67c4421e11bbe1b90a8c01e00b0125c5d6ede61d9d4",
+   "front_painting": "L",
+   "poses": 3
+  },
+  {
+   "id": "d",
+   "file": "mouth-d.webp",
+   "still": "mouth-d-still.webp",
+   "frames": 25,
+   "loop": 0,
+   "duration_ms": 2596,
+   "width": 812,
+   "height": 386,
+   "bytes": 210672,
+   "still_bytes": 28802,
+   "sha256": "3466019993d72541f4308464698bba717cca20288b97b01f9da96bfc95114125",
+   "still_sha256": "e3089163a0ffe149566eb67c4421e11bbe1b90a8c01e00b0125c5d6ede61d9d4",
+   "front_painting": "L",
+   "poses": 3
+  },
+  {
+   "id": "k",
+   "file": "mouth-k.webp",
+   "still": "mouth-k-still.webp",
+   "frames": 25,
+   "loop": 0,
+   "duration_ms": 2596,
+   "width": 812,
+   "height": 386,
+   "bytes": 259814,
+   "still_bytes": 28524,
+   "sha256": "b7ee6ac765504f1e548ae73d9a78778b270e29198809d8169bbd7398b111f98c",
+   "still_sha256": "ee620085997979720931299f1d2eaa109504a555daa14abdee8b87e0cdc9c142",
+   "front_painting": "K",
+   "poses": 3
+  },
+  {
+   "id": "g",
+   "file": "mouth-g.webp",
+   "still": "mouth-g-still.webp",
+   "frames": 25,
+   "loop": 0,
+   "duration_ms": 2596,
+   "width": 812,
+   "height": 386,
+   "bytes": 265056,
+   "still_bytes": 28536,
+   "sha256": "6ee74035087c245ef5ad4820f6162eb3a2be54b14d73aff612840956e66ae47e",
+   "still_sha256": "202d3189368385dc63da3fa3bd8e4cdd4c5b60e693d27ebf19d70b54a3b00fa8",
+   "front_painting": "G",
+   "poses": 3
+  },
+  {
+   "id": "h",
+   "file": "mouth-h.webp",
+   "still": "mouth-h-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 288094,
+   "still_bytes": 29000,
+   "sha256": "4d20797960aec2408710f77a7b10764dd8f5405c0dc95131d25ab1f7fb9d0975",
+   "still_sha256": "ee0e5e749fe73fd8dd99c9ab5cc720602af435aef6c20a70a1e06488380d8d07",
+   "front_painting": "H",
+   "poses": 2
+  },
+  {
+   "id": "w",
+   "file": "mouth-w.webp",
+   "still": "mouth-w-still.webp",
+   "frames": 22,
+   "loop": 0,
+   "duration_ms": 2234,
+   "width": 812,
+   "height": 386,
+   "bytes": 207770,
+   "still_bytes": 27870,
+   "sha256": "2feaa91b20b93ce6f8ea1e6c804eca4c91e9e1386e77f7eaf89fb594b0ab5c95",
+   "still_sha256": "d1e96ce4ab150dad0516f325e0d03cc006178b23173bfe32a1563f59cf7e4c8e",
+   "front_painting": "W",
+   "poses": 2
+  },
+  {
+   "id": "y",
+   "file": "mouth-y.webp",
+   "still": "mouth-y-still.webp",
+   "frames": 22,
+   "loop": 0,
+   "duration_ms": 2234,
+   "width": 812,
+   "height": 386,
+   "bytes": 204310,
+   "still_bytes": 28152,
+   "sha256": "989d55b624f207e7b4af66fd967078f00984d4cb7771ed761108d5b5316735fe",
+   "still_sha256": "523f669d51860ec5370e930d255dd55caa847698895bb362c125f1b0da242428",
+   "front_painting": "EE",
+   "poses": 2
+  },
+  {
+   "id": "ng",
+   "file": "mouth-ng.webp",
+   "still": "mouth-ng-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 285396,
+   "still_bytes": 29262,
+   "sha256": "22aa5441c11829127207e1f6ea49f0808502b43092caf6da9e5f045ac325a5aa",
+   "still_sha256": "b95302f00d2dca4580c38b1b99140b8eb1286b8cee473bfb56b21798b16fc016",
+   "front_painting": "K",
+   "poses": 2
+  },
+  {
+   "id": "z",
+   "file": "mouth-z.webp",
+   "still": "mouth-z-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 282344,
+   "still_bytes": 28930,
+   "sha256": "d503ada31b3ae0330cdd4c0ec2a1970a90de131e46408a8839fcf81125516305",
+   "still_sha256": "2df5f437e9df1581113081657b14ae8e787962ccd3b8099f901e740b046f5c99",
+   "front_painting": "Z",
+   "poses": 2
+  },
+  {
+   "id": "sh",
+   "file": "mouth-sh.webp",
+   "still": "mouth-sh-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 259366,
+   "still_bytes": 27978,
+   "sha256": "f83fc77c58aa85a5c2530dc7945ea6eacd94dfad777b3dbc928312fa714eb199",
+   "still_sha256": "7108b88ed419fb2bb5f641ba9738f49f02940faba0bb0a1e5de68cbacc3436f4",
+   "front_painting": "SH",
+   "poses": 2
+  },
+  {
+   "id": "ch",
+   "file": "mouth-ch.webp",
+   "still": "mouth-ch-still.webp",
+   "frames": 25,
+   "loop": 0,
+   "duration_ms": 2596,
+   "width": 812,
+   "height": 386,
+   "bytes": 233356,
+   "still_bytes": 27160,
+   "sha256": "3427a391a731be32346cfb4f913a9077362330c1b00f1f56a0049b15264b49b5",
+   "still_sha256": "40e7e3e2c7f15a2aefe934e9e7fdaef4134c1e017b34e504b30156e8ff7a1d62",
+   "front_painting": "SH",
+   "poses": 3
+  },
+  {
+   "id": "j",
+   "file": "mouth-j.webp",
+   "still": "mouth-j-still.webp",
+   "frames": 25,
+   "loop": 0,
+   "duration_ms": 2596,
+   "width": 812,
+   "height": 386,
+   "bytes": 235654,
+   "still_bytes": 26866,
+   "sha256": "23b2daae4d489649b644c5e2bebf67a7e8bf4b774b6f2f68c626a0ec5062f96d",
+   "still_sha256": "022c04a294ceb2daca000a8aee39a89c7e7eee8032aa1cc66afb11a6f329cf9f",
+   "front_painting": "ZH",
+   "poses": 3
+  },
+  {
+   "id": "v",
+   "file": "mouth-v.webp",
+   "still": "mouth-v-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 270792,
+   "still_bytes": 28512,
+   "sha256": "85f54be04006f3081fd34dc7f1ad8b3eae44915d4284d16481afe95eb660197e",
+   "still_sha256": "94c2e1ab029a32f23ba9eea30e3960fa391a3c184618e108e6f3025a32718788",
+   "front_painting": "V",
+   "poses": 2
+  },
+  {
+   "id": "r",
+   "file": "mouth-r.webp",
+   "still": "mouth-r-still.webp",
+   "frames": 66,
+   "loop": 0,
+   "duration_ms": 4794,
+   "width": 812,
+   "height": 386,
+   "bytes": 504870,
+   "still_bytes": 28102,
+   "sha256": "25f629f09e2d173c51db1365c965099b587523bdc90d21cf3a45647967b3d97d",
+   "still_sha256": "39112dd19afb6c27131398aed6898304b99cd83aa7fd0e50a654f703b45e6426",
+   "front_painting": "SH",
+   "poses": 4
+  },
+  {
+   "id": "dh",
+   "file": "mouth-dh.webp",
+   "still": "mouth-dh-still.webp",
+   "frames": 36,
+   "loop": 0,
+   "duration_ms": 2789,
+   "width": 812,
+   "height": 386,
+   "bytes": 301796,
+   "still_bytes": 29614,
+   "sha256": "11eaa1aa90d03c1e8a68bf87f7acfbc99fa9f9990ffffd356e43ac5c157734c0",
+   "still_sha256": "921d6f987c4afca71be707f30a4ea15332ce2c38b07194c232ef0f69f4420dac",
+   "front_painting": "Z",
+   "poses": 2
+  },
+  {
+   "id": "zh",
+   "file": "mouth-zh.webp",
+   "still": "mouth-zh-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 265528,
+   "still_bytes": 27946,
+   "sha256": "d92d65b4749a30974b1c6f341cb3b0ec55686594863a8d8a8432d33a888ab465",
+   "still_sha256": "066ebab108effc4550fc69ccf0ccab7c485aac5e4431c1ad61f9226cbc55d465",
+   "front_painting": "ZH",
+   "poses": 2
+  },
+  {
+   "id": "ah",
+   "file": "mouth-ah.webp",
+   "still": "mouth-ah-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 298420,
+   "still_bytes": 29030,
+   "sha256": "843d1c82028b9f50b64e46afd60ef501e3f7e732b624cce1faf1c8aa349db4d2",
+   "still_sha256": "93f828683a3d13242164a9bc7a58a5e3de82645643c916d0e5ef9b95257fd572",
+   "front_painting": "AH",
+   "poses": 2
+  },
+  {
+   "id": "ee",
+   "file": "mouth-ee.webp",
+   "still": "mouth-ee-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 276434,
+   "still_bytes": 29344,
+   "sha256": "176956b08a53c6443198348f932d8d005bb8c3f7075f7e11ac7e07d9965b134f",
+   "still_sha256": "ee8aa34c7d1336c74691581e99b517fcbc282e12daeaf1a8ee8f2b6d71234e07",
+   "front_painting": "EE",
+   "poses": 2
+  },
+  {
+   "id": "oo",
+   "file": "mouth-oo.webp",
+   "still": "mouth-oo-still.webp",
+   "frames": 30,
+   "loop": 0,
+   "duration_ms": 2639,
+   "width": 812,
+   "height": 386,
+   "bytes": 266130,
+   "still_bytes": 28298,
+   "sha256": "6e8cb77585747a91d3b3bd2a5d2f2d2e8d1b491ca3993e8154de867bb58222ff",
+   "still_sha256": "28b04e58574e1f393bcdc28ea94c2510ace2c37388aaec4da83fd2d4afb4f634",
+   "front_painting": "OO",
+   "poses": 2
+  }
+ ]
+}

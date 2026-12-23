@@ -1,0 +1,39 @@
+# Mutter Stutter
+
+Parent-guided speech practice for ages 4 to 5. One static page: no build step, no server, no accounts, no uploads.
+
+| Path | What it is |
+|---|---|
+| `index.html` | The whole app (V0.9.3) |
+| `mouth/v1/` | 27 looping mouth animations, a still for each, the home character, `manifest.json` |
+| `docs/REVIEW.md` | What changed since V0.9.1, test results, known gaps |
+| `docs/SOURCES.md` | Phonetic source for every mouth shape |
+| `tools/test_app.py` | End-to-end tests against the real app |
+| `tools/mouth/` | The art pipeline that makes `mouth/v1/` from the five artwork sheets |
+| `tools/integrate.py` | A record: the exact edits that turned V0.9.1 into V0.9.2. Later changes are ordinary commits |
+
+## Run it
+
+    python3 -m http.server 8000      # then open http://localhost:8000
+
+## Test it
+
+Needs Python 3, Pillow, and Playwright with Chromium. The comparison tests need the V0.9.1 folder.
+
+    git worktree add ../v0.9.1 main
+    python3 tools/test_app.py . ../v0.9.1
+
+## Rebuild the art
+
+Needs OpenCV, NumPy, SciPy and Pillow, plus the folder with `sheet-1.png` to `sheet-5.png` from the handoff package.
+
+    cd tools/mouth
+    python3 panels.py /path/to/artwork
+    python3 render.py                # all sounds, about 6 minutes on 2 cores
+    python3 hero.py /path/to/artwork/sheet-1.png out/hero.webp
+
+## Publishing rules
+
+- This repository deploys to its own Vercel project, `mutter-stutter-preview`. Do not connect it to `mutter-stutter`, the live app.
+- `ignoreCommand` in `vercel.json` makes Vercel skip production builds, so merging to `main` releases nothing. Remove that line when you want to release from Git.
+- Files in `mouth/v1/` are cached for a year. Put changed art in `mouth/v2/`.
