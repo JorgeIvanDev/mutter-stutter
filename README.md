@@ -48,4 +48,4 @@ Needs OpenCV, NumPy, SciPy and Pillow, plus the folder with `sheet-1.png` to `sh
 - This repository deploys to its own Vercel project, `mutter-stutter-preview`. Do not connect it to `mutter-stutter`, the live app.
 - `ignoreCommand` in `vercel.json` makes Vercel skip production builds, so merging to `main` releases nothing. Remove that line when you want to release from Git.
 - Files in `mouth/v1/` are cached for a year, and `sw.js` keeps its own copy. Put changed art in `mouth/v2/`.
-- The `latest` branch follows `main`. Its preview link never changes.
+- The `latest` branch is `main` again, so that Vercel builds a preview of it. After each merge: `git push origin main:latest`. Its link never changes: https://mutter-stutter-preview-git-latest-jorgeivandevs-projects.vercel.app
