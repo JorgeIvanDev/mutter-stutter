@@ -86,7 +86,9 @@ The damage and no-room tests fail on V0.9.2, as they should.
 | Production (`mutter-stutter.vercel.app`) | Not touched |
 | Separate Vercel preview | Link and deployment ID are in the pull request |
 | Production builds from this repository | Switched off by `ignoreCommand` in `vercel.json`. Vercel labels a new project's first build Production, and the guard skipped it, so `mutter-stutter-preview` has no production deployment |
-| iPhone or Safari test | **Not done.** Only Chromium was available |
+| Safari's engine | The suite passes in WebKit on GitHub, apart from tests that need a pretend microphone |
+| iPhone Safari, simulated (iPhone 16, iOS 26.2) | Passes: opens, natural voice, every screen fits, all mouth pictures load, mouths move, the finish, works with the server off, no script errors. Recording and camera could not be tested there |
+| A real iPhone | **Not done.** Recording, listening back, loudness and the Home Screen steps need a person with the phone |
 | Speech-language pathologist review | **Not done** |
 
 ## Check these first
