@@ -10,6 +10,7 @@
 | Tests on the real app | 20 of 20 passed in Chromium (`docs/test-results.txt`) |
 | Production (`mutter-stutter.vercel.app`) | Not touched |
 | Separate Vercel preview | Link and deployment ID are in the pull request |
+| Production builds from this repository | Switched off by `ignoreCommand` in `vercel.json`. Vercel labels a new project's first build Production, and the guard skipped it, so `mutter-stutter-preview` has no production deployment |
 | iPhone or Safari test | **Not done.** Only Chromium was available |
 | Speech-language pathologist review | **Not done** |
 
