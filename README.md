@@ -4,11 +4,13 @@ Parent-guided speech practice for ages 4 to 5. One static page: no build step, n
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app (V0.9.3) |
+| `index.html` | The whole app (V0.10.0) |
 | `mouth/v1/` | 27 looping mouth animations, a still for each, the home character, `manifest.json` |
 | `docs/REVIEW.md` | What changed since V0.9.1, test results, known gaps |
-| `docs/SOURCES.md` | Phonetic source for every mouth shape |
+| `docs/SOURCES.md` | Source for every mouth shape and for the phrase rules |
+| `docs/PHRASES.md` | All 120 silly phrases, for people to read through |
 | `tools/test_app.py` | End-to-end tests against the real app |
+| `tools/phrases.py` | Checks every silly phrase by how it is pronounced |
 | `tools/mouth/` | The art pipeline that makes `mouth/v1/` from the five artwork sheets |
 | `tools/integrate.py` | A record: the exact edits that turned V0.9.1 into V0.9.2. Later changes are ordinary commits |
 
@@ -22,6 +24,13 @@ Needs Python 3, Pillow, and Playwright with Chromium. The comparison tests need 
 
     git worktree add ../v0.9.1 main
     python3 tools/test_app.py . ../v0.9.1
+
+## Change a phrase
+
+Edit `PHRASES` in `index.html`, with the target letters in [brackets], then check it and refresh the list:
+
+    git clone --depth 1 https://github.com/cmusphinx/cmudict ../cmudict
+    python3 tools/phrases.py --words ../cmudict/cmudict.dict --list
 
 ## Rebuild the art
 

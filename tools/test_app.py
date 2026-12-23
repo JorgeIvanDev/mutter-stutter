@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end tests for Mutter Stutter V0.9.3, run in real Chromium against the real app (not a fixture).
+"""End-to-end tests for Mutter Stutter V0.10.0, run in real Chromium against the real app (not a fixture).
 
 usage: test_app.py APP_DIR BASELINE_DIR [SHOT_DIR]
 Synthetic data and Chromium's fake microphone/camera only. Exits non-zero if anything fails."""
@@ -7,6 +7,7 @@ import functools,hashlib,http.server,io,json,os,re,sys,tempfile,threading,time,t
 from pathlib import Path
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
+sys.path.insert(0,str(Path(__file__).resolve().parent)); import phrases as PH
 APP,BASE=Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve(); SHOTS=Path(sys.argv[3]).resolve() if len(sys.argv)>3 else None
 if SHOTS: SHOTS.mkdir(parents=True,exist_ok=True)
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -24,7 +25,7 @@ class U{constructor(t){this.text=t}};window.SpeechSynthesisUtterance=U;
 Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[v],speak:u=>window.__spoken.push(u.text),cancel(){}},configurable:true})})()'''
 DENY="navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('no','NotAllowedError'))"
 COPIES="Object.keys(localStorage).filter(k=>k.startsWith('mutter-v1-damaged-'))"
-TOUR="""()=>{for(const m of ['home','bank','checks','coach','results','history'])nav(m);weekly();for(const go of [()=>daily(),()=>check('f'),()=>check('m')]){go();for(let k=0;k<3;k++)advanceRep('manual');next('help')}nav('history');nav('home')}"""
+TOUR="""()=>{for(const m of ['home','phrases','bank','checks','coach','results','history'])nav(m);weekly();for(const go of [()=>daily(),()=>check('f'),()=>check('m'),()=>silly('f','fa')]){go();for(let k=0;k<3;k++)advanceRep('manual');next('help')}nav('history');nav('home')}"""
 res=[]; T=[]
 def test(name):
     def d(f): T.append((name,f)); return f
@@ -86,14 +87,14 @@ def _(b):
             for id_ in EXPECT:
                 x.open(id_,len(EXPECT[id_])-1); r=x.p.evaluate("({o:document.documentElement.scrollWidth-innerWidth,b:[...document.querySelectorAll('#models img')].map(i=>{const r=i.getBoundingClientRect(),c=i.closest('.panel').getBoundingClientRect();return [r.left-c.left,c.right-r.right,r.width/r.height]})})")
                 ok(r['o']<=0,f'{id_} overflows at {w}'); ok(all(q[0]>=0 and q[1]>=0 and abs(q[2]-812/386)<.03 for q in r['b']),f'{id_} box at {w}: {r}'); n+=1
-            for m in('home','coach','bank','checks','results','history'): x.p.evaluate(f"nav('{m}')"); ok(x.p.evaluate('document.documentElement.scrollWidth-innerWidth')<=0,f'{m} overflows at {w}')
+            for m in('home','phrases','coach','bank','checks','results','history'): x.p.evaluate(f"nav('{m}')"); ok(x.p.evaluate('document.documentElement.scrollWidth-innerWidth')<=0,f'{m} overflows at {w}')
             x.p.evaluate("nav('home')"); ok(x.p.evaluate("(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('h1'));return document.querySelector('.panel').getBoundingClientRect().right-r.getBoundingClientRect().right})()")>=8,f'home title leaves its card at {w}')
     return f'{n} sound/size combinations'
 
 def session(x):
-    """one long scripted visit; returns what the app stored and showed after every step"""
+    """one long scripted visit; returns what the app stored and showed after every step (the Silly phrases button on Home is new, so it is left out)"""
     out=[]
-    def snap(t): out.append((t,x.data(),x.p.evaluate("(()=>{const a=document.getElementById('app').cloneNode(true);a.querySelectorAll('#models,.intro svg,.intro img').forEach(e=>e.remove());return a.textContent})()"),x.p.inner_text('#status')))
+    def snap(t): out.append((t,x.data(),x.p.evaluate("(()=>{const a=document.getElementById('app').cloneNode(true);a.querySelectorAll('#models,.intro svg,.intro img,[onclick*=phrases]').forEach(e=>e.remove());return a.textContent})()"),x.p.inner_text('#status')))
     snap('home'); x.btn('Personalized daily training')
     for k,(kinds,rate) in enumerate([(('rec','man','skip'),'Clear'),(('man','man','man'),'Almost'),(('rec','rec','rec'),'Needs help'),(('skip','skip','skip'),'Continue without rating')]):
         snap(f'card {k}')
@@ -288,6 +289,68 @@ def _(b):
                 f.write_text(json.dumps({'format':'mutter-stutter-backup','version':1,'data':GOOD})); x.p.set_input_files('#backupFile',f); x.p.wait_for_function("document.getElementById('status').textContent==='Progress restored.'")
             n=len(x.data()['events']); x.open('m'); x.btn('Said it without recording'); eq(len(x.data()['events']),n+1,'saving resumed'); eq(x.err,[],'console')
 
+GROUPS=[(id_,k,prompt or id_,ids) for id_ in EXPECT_ORDER for k,(prompt,ids) in enumerate(EXPECT[id_])]      # the 30 buttons, in screen order
+bare=lambda t:re.sub(r'[\[\]]','',t)
+@test('Silly phrases, by pronunciation: each holds its sound twice or more, marks every one, and never holds the usual swap sound')
+def _(b):
+    html=(APP/'index.html').read_text(encoding='utf-8'); total,bad,data=PH.check(html); eq(bad,[],'problems'); eq(total,120,'phrases'); doc=APP/'docs/PHRASES.md'; ok(not doc.exists() or doc.read_text(encoding='utf-8')==PH.listing(data),'docs/PHRASES.md is out of date'); eq(set(data),{g[2] for g in GROUPS},'sounds'); ok(all(len(v)==4 for v in data.values()),'four each'); words=PH.dictionary(); tried=0
+    for k,v in data.items():            # and the check itself notices when a phrase is spoiled
+        def spoiled(t,why):
+            m=[x for x in PH.check(html.replace("'"+v[0]+'|',"'"+t+'|',1))[1] if why in x]; ok(m,f'{k}: missed {why} in {t}')
+        spoiled(v[0].replace('[','',1).replace(']','',1),'marked'); spoiled(v[0][:-1],'end mark')
+        for ph in PH.SWAPS.get(k,'').split():
+            w=next(w for w,q in words.items() if ph in q and not PH.hits(q,PH.SOUNDS[k][1])); spoiled(v[0][:-1]+' '+w+'.','swap sound'); tried+=1
+    return f'{total} phrases, {len(words)} words; {tried} swap sounds put in on purpose, all caught'
+
+@test('Silly phrases: all 30 sounds open three phrases on the ordinary card, with the right loop, green letters and voice')
+def _(b):
+    data=PH.groups((APP/'index.html').read_text(encoding='utf-8'))
+    with Ctx(b,init=[VOICE]) as x:
+        for n,(id_,k,key,ids) in enumerate(GROUPS):
+            x.p.evaluate("nav('home')"); x.btn('Silly phrases'); eq(x.p.locator('.grid button').count(),30,'buttons'); x.p.locator('.grid button').nth(n).click(); want=[t.replace('’',"'") for t in data[key]]; eq(x.p.evaluate('q.map(v=>v.prompt)'),[bare(t) for t in want[:3]],key); x.ready()
+            eq(x.loops(),[f'mouth-{i}.webp' for i in ids],key+' loop'); eq(x.p.inner_text('.word'),bare(want[0]),key+' text'); eq(x.p.locator('.word .green').all_inner_texts(),re.findall(r'\[(.+?)\]',want[0]),key+' green'); x.btn('Hear it'); eq(x.p.evaluate('__spoken.at(-1)'),bare(want[0]),key+' voice')
+            eq(x.p.locator('.rep').count(),3,'three reps'); eq(x.p.evaluate('q[0].id'),id_,'counts for')
+        eq(x.err,[],'console')
+
+@test('Silly phrases: record, rate, count and back up like any card; the next visit brings the phrase not said yet')
+def _(b):
+    P=[bare(t) for t in PH.groups((APP/'index.html').read_text(encoding='utf-8'))['sh']]; eq(P[0],'My shoe is in the shower.','your phrase')
+    with tempfile.TemporaryDirectory() as td,Ctx(b) as x,Ctx(b) as y,Ctx(b,OLD) as o:
+        def visit(): x.p.evaluate("nav('home')"); x.btn('Silly phrases'); x.btn('SH',exact=True); return x.p.evaluate('q.map(v=>v.prompt)')
+        eq(visit(),P[:3],'first visit')
+        for rate in('Clear','Almost','Needs help'):
+            for _ in range(3): x.rec(200); x.p.locator('#advance .primary').click()
+            x.btn(rate,exact=True)
+        ok('SESSION COMPLETE' in x.p.inner_text('#app') and '9 practice attempts' in x.p.inner_text('#app'),'finished'); ev=x.data()['events']
+        eq([(e['type'],e['id'],e['word'],e['value']) for e in ev],[t for w,r in zip(P,('clear','almost','help')) for t in [('rep','sh',w,'recorded')]*3+[('rating','sh',w,r)]],'saved'); eq(x.data()['ratings'],{},'no sound check was made'); eq(x.data()['targets'],[],'targets')
+        eq(visit(),[P[3],P[0],P[1]],'second visit'); [x.btn('Said it without recording') for _ in range(3)]; x.btn('Continue without rating'); x.btn('End for today'); eq(visit(),P[:3],'third visit')
+        x.btn('Home'); x.btn('Progress'); t=x.p.inner_text('#app'); ok(re.search(r'12\s+completed reps',t) and re.search(r'SH\s*· 12 reps',t) and 'Latest practice rating: Needs help' in t,'progress: '+t[:400])
+        with x.p.expect_download() as d: x.btn('Export progress file')
+        eq(x.p.inner_text('#status'),'Backup prepared. Save it to Files.','backup'); f=Path(td)/'b.json'; d.value.save_as(f)
+        for z,name in((y,'this version'),(o,'V0.9.1')):
+            z.p.on('dialog',lambda q:q.accept()); z.btn('Progress'); z.p.set_input_files('#backupFile',f); z.p.wait_for_function("document.getElementById('status').textContent==='Progress restored.'"); eq(z.data()['events'],x.data()['events'],name); z.p.evaluate("daily()"); eq(z.err,[],name+' console')
+        eq(x.err,[],'console')
+
+@test('Silly phrases never change daily training: 200 random histories pick the same cards with and without phrase practice')
+def _(b):
+    js="""()=>{const R=%s,plan=now=>JSON.stringify(planWorkout(now).map(v=>[v.id,v.prompt])),now=1798000000000,all=Object.entries(PHRASES).flatMap(([k,v])=>v.split('|').map(t=>[({play:'blends',stop:'blends',flag:'blends',ah:'vowels',ee:'vowels',oo:'vowels'})[k]||k,t.replace(/[[\\]]/g,'')]));let diff=0,added=0;
+    for(let k=1;k<=200;k++){const {v,rnd,pick}=R(k*7919);s=v;s.events.sort((a,b)=>a.at-b.at);const before=plan(now);for(let j=0;j<12;j++){const [id,word]=pick(all),at=now-rnd()*2e9;s.events.push({type:'rep',id,word,value:'manual',at},{type:'rating',id,word,value:pick(['clear','almost','help']),at});added+=2}s.events.sort((a,b)=>a.at-b.at);if(plan(now)!==before)diff++}return {diff,added}}"""%RANDOM
+    with Ctx(b) as x: r=x.p.evaluate(js); eq(r['diff'],0,'plans changed'); return f"{r['added']} phrase records added, no plan changed"
+
+@test('Silly phrases fit: all 120 at five widths, three lines at most, no word split, nothing off screen')
+def _(b):
+    js="""()=>{const bad=[];let most=0;for(const [k,v] of Object.entries(PHRASES))for(const marked of v.split('|')){const id=D.some(d=>d.id===k)?k:['play','stop','flag'].includes(k)?'blends':'vowels';go('practice',[{...item(D.find(d=>d.id===id),k),key:k,marked,prompt:marked.replace(/[[\\]]/g,'')}]);
+      const w=document.querySelector('.word'),box=w.getBoundingClientRect(),lines=Math.round(box.height/parseFloat(getComputedStyle(w).lineHeight));most=Math.max(most,lines);const nodes=[],t=document.createTreeWalker(w,4);while(t.nextNode())nodes.push(t.currentNode);
+      let tops=[],split=false,right=0;for(const n of nodes)for(let i=0;i<n.length;i++){if(n.data[i]===' '){tops=[];continue}const g=document.createRange();g.setStart(n,i);g.setEnd(n,i+1);const c=g.getBoundingClientRect(),m=(c.top+c.bottom)/2;right=Math.max(right,c.right);if(tops.length&&Math.abs(tops[0]-m)>8)split=true;tops.push(m)}
+      if(lines>3||split||right>box.right+1||document.documentElement.scrollWidth>innerWidth)bad.push([marked,lines,split,Math.round(right-box.right)])}return {bad,most}}"""
+    out=[]
+    for w,h in((320,568),(360,740),(390,844),(430,932),(768,1024)):
+        with Ctx(b,w=w,h=h) as x: r=x.p.evaluate(js); eq(r['bad'],[],f'at {w}'); out.append(f"{w}: {r['most']}")
+    with Ctx(b) as x:
+        x.btn('My Words'); x.p.fill('#word','My dog has a dotted hat'); x.p.select_option('#sound','d'); x.btn('Add word'); x.p.locator('button',has_text='Practice ×3').last.click(); x.ready(); eq(x.loops(),['mouth-d.webp'],'own phrase loop'); ok(x.p.locator('.word.phrase').count()==1 and x.p.locator('.word .green').count()==0,'own phrase uses the smaller text')
+        x.p.evaluate("go('practice',[custom({word:'soccer ball',sound:'s'})])"); eq(x.p.locator('.word.phrase').count(),0,'short words keep the big text')
+    return 'most lines at '+', '.join(out)
+
 @test('Slow or failed download: the right still shows at once, and the page does not jump')
 def _(b):
     with Ctx(b) as x:
@@ -311,10 +374,12 @@ if __name__=='__main__':
             except Exception as e: res.append((False,n,(str(e) or repr(e)).split('\n')[0][:400])); traceback.print_exc() if os.environ.get('TRACE') else None
             print(('PASS ' if res[-1][0] else 'FAIL ')+n+(f'  [{res[-1][2]}]' if res[-1][2] else '')+f'  {time.time()-t:.1f}s',flush=True)
         if SHOTS:
-            for i in('home','f','l','s','th','m','r','stop','oo'):
+            for i in('home','f','l','s','th','m','r','stop','oo','phrases','phrase'):
                 with Ctx(b,device_scale_factor=2) as x:
                     if i=='stop': x.open('blends',1)
                     elif i=='oo': x.open('vowels',2)
+                    elif i=='phrases': x.btn('Silly phrases')
+                    elif i=='phrase': x.p.evaluate("silly('sh','shah')")
                     elif i!='home': x.open(i)
                     if i!='home': x.ready(); x.p.wait_for_timeout(1500)
                     else: x.p.wait_for_function("document.querySelector('.intro img').complete")
