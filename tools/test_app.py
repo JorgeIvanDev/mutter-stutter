@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end tests for Mutter Stutter V0.11.0, run in real Chromium against the real app (not a fixture).
+"""End-to-end tests for Mutter Stutter V0.11.1, run in real Chromium against the real app (not a fixture).
 
 usage: test_app.py APP_DIR BASELINE_DIR [SHOT_DIR]
 Synthetic data and Chromium's fake microphone/camera only. Exits non-zero if anything fails.
@@ -117,7 +117,7 @@ def _(b):
     for u in(OLD,NEW):
         with Ctx(b,u,init=[VOICE]) as x: x.p.clock.set_fixed_time('2026-12-23T10:00:00'); x.p.reload(); r.append(session(x))
     eq(len(r[0]),len(r[1]),'steps')
-    for o,n in zip(*r): eq(n[0],o[0],'step'); eq(n[1],o[1],'saved data at '+o[0]); eq(n[2],o[2],'screen text at '+o[0]); eq(n[3],o[3],'status at '+o[0])
+    for o,n in zip(*r): eq(n[0],o[0],'step'); eq(n[1],o[1],'saved data at '+o[0]); eq(n[2],o[2].replace(' 1 practice attempts',' 1 practice attempt').replace('.1 practice attempts','.1 practice attempt'),'screen text at '+o[0]); eq(n[3],o[3],'status at '+o[0])
     return f'{len(r[0])} steps identical'
 
 @test('Side by side with V0.9.1: the adaptive workout picks the same cards for 200 random histories')
@@ -420,7 +420,7 @@ def _(b):
     with Ctx(b) as x:
         x.p.evaluate("explore('sh','shoe')"); three(x,'Clear'); eq(x.p.locator('.stars span').count(),3,'stars'); ok('New milestone: First steps' in x.p.inner_text('#app'),'milestone'); eq(x.p.get_by_text('Try silly phrases').count(),0,'one clear rating is not enough')
         x.p.evaluate("explore('sh','fish')"); three(x,'Clear'); ok('New milestone' not in x.p.inner_text('#app'),'milestone only once'); x.btn('SH is clear. Try silly phrases'); eq(x.p.evaluate('q.map(v=>v.id+" "+!!v.marked)'),['sh true']*3,'opens SH phrases'); [three(x,'Needs help') for _ in range(3)]; eq(x.p.locator('.stars span').count(),9,'nine'); ok('New milestone: Practice explorer' in x.p.inner_text('#app'),'second milestone'); x.btn('More silly phrases'); ok('Pick a sound' in x.p.inner_text('#app'),'more')
-        x.p.evaluate("explore('m','ma')"); x.btn('End for today'); eq(x.p.locator('.cheer,.stars,.bits').count(),0,'no tries, no party'); ok('Take a break whenever you need.' in x.p.inner_text('#app'),'kind words'); eq(x.err,[],'console')
+        x.open('m'); x.btn('Said it without recording'); x.btn('End for today'); ok('1 practice attempt this session.' in x.p.inner_text('#app'),'one try, no plural'); x.p.evaluate("explore('m','ma')"); x.btn('End for today'); eq(x.p.locator('.cheer,.stars,.bits').count(),0,'no tries, no party'); ok('Take a break whenever you need.' in x.p.inner_text('#app'),'kind words'); eq(x.err,[],'console')
     for w in(320,390):
         with Ctx(b,w=w,h=700) as x: x.p.evaluate("go('practice',planWorkout())"); [three(x,'Almost') for _ in range(x.p.evaluate('q.length'))]; ok(x.p.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'fits at {w}')
     with Ctx(b,reduced_motion='reduce') as x: x.open('m'); three(x,'Clear'); eq(x.p.evaluate("[getComputedStyle(document.querySelector('.cheer')).animationName,getComputedStyle(document.querySelector('.stars span')).animationName,getComputedStyle(document.querySelector('.bits')).display]"),['none','none','none'],'calm')

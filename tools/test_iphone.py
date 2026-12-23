@@ -102,7 +102,7 @@ def picture(udid):
     return Image.open(io.BytesIO(out.read_bytes())).convert('RGB')
 
 
-def heard(what, seconds=240):
+def heard(what, seconds=90):
     """the check page's next report; it waits until answer() is called"""
     got = REPORTS.get(timeout=seconds)
     if got['what'] != what:
@@ -206,7 +206,12 @@ subprocess.run(['xcrun', 'simctl', 'openurl', udid, URL + '__check'], check=True
 
 @check('Opens in iPhone Safari')
 def _():
-    d = heard('phone', 400)
+    try:
+        d = heard('phone', 240)
+    except queue.Empty:
+        picture(udid).save(SHOTS / 'stuck.png') if SHOTS else None
+        print('FAIL Opens in iPhone Safari: nothing came back in four minutes')
+        sys.exit(1)
     GO_ON.put(1)
     print('     ', json.dumps(d))
     return d['size'] + ' points'
@@ -240,7 +245,7 @@ def _():
 
 @check('Every mouth picture loads')
 def _():
-    d = heard('art', 400)
+    d = heard('art', 240)
     GO_ON.put(1)
     ok(not d['slow'], d['slow'])
 
