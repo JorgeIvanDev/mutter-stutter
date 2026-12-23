@@ -27,7 +27,7 @@ Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[v],speak:u
 DENY="navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('no','NotAllowedError'))"
 COPIES="Object.keys(localStorage).filter(k=>k.startsWith('mutter-v1-damaged-'))"
 TOUR="""()=>{for(const m of ['home','phrases','bank','checks','coach','results','history','keep'])nav(m);weekly();for(const go of [()=>daily(),()=>check('f'),()=>check('m'),()=>silly('f','fa')]){go();for(let k=0;k<3;k++)advanceRep('manual');next('help')}nav('history');nav('home')}"""
-KIND=os.environ.get('BROWSER','chromium'); FAKE=('Side by side with your V0.9.1','Three recorded reps','Recording stops','Mirror','Fixed: leaving','Private','Silly phrases: record','Screen stays')      # need Chromium's fake microphone, camera or full control of the page clock
+KIND=os.environ.get('BROWSER','chromium'); FAKE=('Side by side with your V0.9.1','Three recorded reps','Recording stops','Mirror','Fixed: leaving','Private','Microphone or camera refused','Silly phrases: record','Screen stays')      # need Chromium's fake microphone, camera or full control of the page clock
 res=[]; T=[]
 def test(name):
     def d(f): T.append((name,f)); return f
@@ -387,9 +387,15 @@ def _(b):
         d=app_copy(td); srv=S(('127.0.0.1',0),functools.partial(Q,directory=str(d))); port=srv.server_port; threading.Thread(target=srv.serve_forever,daemon=True).start()
         with Ctx(b,f'http://127.0.0.1:{port}/',service_workers='allow',init=[VOICE]) as x:
             x.p.evaluate('navigator.serviceWorker.ready.then(()=>1)'); x.p.reload(); x.p.wait_for_function('navigator.serviceWorker.controller'); x.open('f'); x.ready(); x.p.wait_for_timeout(400); srv.shutdown(); srv.server_close()
-            x.p.reload(); ok('Train your' in x.p.inner_text('#app'),'opens'); x.open('f'); x.ready(); eq(x.loops(),['mouth-f.webp'],'a sound seen before still moves'); x.rec(300); x.p.locator('#advance .primary').click(); eq(x.data()['events'][-1]['value'],'recorded','saved'); x.open('zh'); x.p.wait_for_timeout(500); ok(x.p.locator('#record').is_enabled(),'a sound never seen: practice still works')
+            x.p.reload(); ok('Train your' in x.p.inner_text('#app'),'opens'); x.open('f'); x.ready(); eq(x.loops(),['mouth-f.webp'],'a sound seen before still moves'); x.btn('Said it without recording'); eq(x.data()['events'][-1]['value'],'manual','saved'); x.open('zh'); x.p.wait_for_timeout(500); ok(x.p.locator('#record').is_enabled(),'a sound never seen: practice still works')
             h=(d/'index.html').read_text(encoding='utf-8'); ver=re.search(r'V\d+\.\d+\.\d+',h)[0]; (d/'index.html').write_text(h.replace(ver,'V9.9.9'),encoding='utf-8'); srv=S(('127.0.0.1',port),functools.partial(Q,directory=str(d))); threading.Thread(target=srv.serve_forever,daemon=True).start()
             x.p.reload(); ok('V9.9.9' in x.p.inner_text('header'),'new version shows at once'); eq(len(x.data()['events']),1,'progress kept'); srv.shutdown(); srv.server_close(); x.p.reload(); ok('V9.9.9' in x.p.inner_text('header'),'and is the one saved')
+            class Down(Q):
+                def do_GET(s): s.send_error(503)
+            srv=S(('127.0.0.1',port),functools.partial(Down,directory=str(d))); threading.Thread(target=srv.serve_forever,daemon=True).start(); x.p.reload(); ok('V9.9.9' in x.p.inner_text('header'),'a server that answers with an error also gives the saved copy')
+            class Slow(Q):
+                def do_GET(s): time.sleep(7); super().do_GET()
+            srv.shutdown(); srv.server_close(); srv=S(('127.0.0.1',port),functools.partial(Slow,directory=str(d))); threading.Thread(target=srv.serve_forever,daemon=True).start(); at=time.time(); x.p.reload(wait_until='domcontentloaded'); ok('V9.9.9' in x.p.inner_text('header') and time.time()-at<6,'a very slow signal gives the saved copy after four seconds'); srv.shutdown(); srv.server_close()
 
 @test('Home Screen app: saves all 54 pictures for offline use, asks to keep its data, and shows no Safari advice')
 def _(b):

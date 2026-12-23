@@ -19,7 +19,7 @@ Silly phrases lists his focus sounds first.
 
 **Recording, reps, ratings, daily training and the saved data are unchanged.** The 43-step comparison with V0.9.1 still matches, leaving out what is marked `data-new`.
 
-**Look hardest at `sw.js`.** A mistake there could pin an old version on a phone. It always asks the network for the page first and uses the saved copy only if that fails or takes over four seconds. A test changes the version on the server and checks that the next visit shows it.
+**Look hardest at `sw.js`.** A mistake there could pin an old version on a phone. It always asks the network for the page first and uses the saved copy only if the network or server fails, or takes over four seconds. Tests cover all three, and check that a new version on the server shows on the next visit.
 
 ## Silly phrases (V0.10.0)
 
