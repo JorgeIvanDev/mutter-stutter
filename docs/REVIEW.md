@@ -1,4 +1,40 @@
-# V0.9.2 for independent review
+# V0.9.3 for independent review
+
+## New since the first review
+
+| Point raised | Result |
+|---|---|
+| A wrong value in saved data crashes the app | Fixed. See "Storage protection" |
+| Is the V0.9.1 baseline genuine? | Settled by the reviewer: it matches the deployed V0.9.1 apart from a trailing newline |
+| iPhone microphone, camera and playback | Still open. Needs a person with the phone |
+| Tongue placement | Still open. Needs a speech-language pathologist |
+
+One small extra: Mouth coach now has its own button for AH, EE, OO and each blend. Before, OO could only be reached by going through AH and EE.
+
+## Storage protection
+
+V0.9.1 and V0.9.2 had two problems. A wrong value in `mutter-v1` could blank a screen. Worse, the app saved over the stored data as soon as it opened, so anything it could not read was gone for good.
+
+Now `readSaved()` checks each entry on its own:
+
+- Usable entries are kept exactly as stored.
+- If only the date of an entry is unreadable, the practice still counts and takes its neighbour's date.
+- Entries that would break a screen are left out.
+- If anything had to change, the untouched original is first copied to `mutter-v1-damaged-<time>`. The parent sees a short notice, and Progress & backup offers "Save as file" and "Remove".
+- If there is no room for that copy, the app does not save at all until the original is removed or a backup is imported, and it says so.
+- Sound names this version does not know are kept, so going back a version does not lose newer progress.
+
+Evidence:
+
+| Test | Result |
+|---|---|
+| 19 kinds of damage, each opened as a real page load, then every screen and a full practice round | No errors. Good entries intact. Original byte for byte |
+| 500 rounds of random damage | No crash, no undamaged entry lost, no rep lost while the event list was readable, and a second load finds nothing to repair |
+| 300 random healthy histories | Loaded exactly as stored. No copy, no notice |
+| Data in the exact form the live V0.4 app writes, read from its source | Loaded untouched, every rep counted, backup can be restored |
+| No room for the copy | Original never overwritten |
+
+The damage and no-room tests fail on V0.9.2, as they should.
 
 ## Status
 
@@ -7,7 +43,7 @@
 | Painted loops for every supported sound | Done: 27 loops, all animated, none static |
 | Built into the real practice card | Done. No play buttons, popups or extra screens |
 | Drawn (vector) faces | Removed from every screen |
-| Tests on the real app | 20 of 20 passed in Chromium (`docs/test-results.txt`) |
+| Tests on the real app | 25 of 25 passed in Chromium (`docs/test-results.txt`) |
 | Production (`mutter-stutter.vercel.app`) | Not touched |
 | Separate Vercel preview | Link and deployment ID are in the pull request |
 | Production builds from this repository | Switched off by `ignoreCommand` in `vercel.json`. Vercel labels a new project's first build Production, and the guard skipped it, so `mutter-stutter-preview` has no production deployment |
@@ -16,29 +52,27 @@
 
 ## Check these first
 
-1. **The V0.9.1 source was copied from Vercel's signed-in "View code" page**, because the Vercel connection cannot see the `mutter-stutter` project. The size matches what Vercel shows (47.3 kB) and the script parses, but I could not compare checksums. Please compare yours:
-   - `index.html`, 47,327 bytes, SHA-256 `47ff81d112fb6344eca67240d3d070a8f16751220952f559b7a763059ace997d`
-   - `prototype-schema.sql`, 1,080 bytes, SHA-256 `c6b207ec66913b4d7ef17507e8612f41e7bed186448d888d6f804349faf19b9c`
-   - If yours differs, run `python3 tools/integrate.py YOUR_V0.9.1_FOLDER mouth/v1 mouth/v1/hero.webp NEW_FOLDER`. It makes only exact, single-match edits and stops if anything is unexpected. On my copy it rebuilds this branch's `index.html` byte for byte.
+1. **`readSaved()` in `index.html`.** It decides what happens to a child's real progress.
 2. **`mutter-m-loop.webp` (5.66 kB) could be viewed but not downloaded.** It does animate in the live V0.9.1 page. V0.9.2 no longer uses it.
 3. **The mouth positions.** Each has a source in `docs/SOURCES.md`. L, N, T, D and R are worth the closest look.
 
 ## What changed in the app
 
-`tools/integrate.py` lists every edit. In plain terms:
+`tools/integrate.py` lists every edit up to V0.9.2. Later edits are in the commit history. In plain terms:
 
 | Change | Why |
 |---|---|
 | `inlineCoach()` shows a painted loop, chosen by sound | The assignment |
 | R and blends show loops above the existing parent advice | R shows its two common shapes. "stop" shows S, then T |
 | AH, EE and OO each have their own mouth | EE used the S mouth before |
-| Mouth coach opens three cards for Vowels and Blends | Only the first was reachable there. Other sounds still open one card |
+| Mouth coach has its own button for AH, EE, OO and each blend | Only AH and "play" were reachable there |
+| Saved data is checked entry by entry when the app opens | See "Storage protection" |
 | Home screen uses the painted boy | It was a drawn face |
 | Switching away from the app no longer clears a half-typed word | Bug in V0.9.1, confirmed by a test |
 | Home title fits phones 320 to 375 px wide | It ran up to 30 px off the screen in V0.9.1 |
-| Unused drawing code and old prototype styles removed | `index.html` went from 47,327 to 34,876 bytes |
+| Unused drawing code and old prototype styles removed | They were no longer used |
 
-Not edited: recording, playback, rep counting, ratings, targets, daily planner, progress, backup and import, sync lab, and the `mutter-v1` data format.
+Not edited: recording, playback, rep counting, ratings, targets, daily planner, progress totals, import rules, sync lab, and the `mutter-v1` data format. Export has one addition: it warns if this version could not import the file again.
 
 ## Evidence that the workflow is unchanged
 
@@ -48,7 +82,6 @@ Not edited: recording, playback, rep counting, ratings, targets, daily planner, 
 
 ## Found in V0.9.1 and left alone
 
-- If `mutter-v1` ever holds the wrong type, the app breaks: `"targets": null` blanks the home screen, and a bad `ratings`, `history` or `bank` value breaks Results, Progress or My Words. I found no path in the app that writes such data, and import rejects it. A type check where the data loads would fix it.
 - Words in My Words that are tagged Blends or Vowels show text only, because the app cannot know which mouths they need.
 
 Escaping, backup validation, microphone release and recording cleanup held up in testing.
@@ -98,4 +131,4 @@ Each sound also has a `-still.webp`. It appears while the loop downloads, if the
 
 ## What the tests cover
 
-Every sound on its own card, seven screen widths and landscape, three recorded reps with playback, the 12-second limit, refused microphone and camera, mirror, sound check and targets, My Words with unsafe text, milestones, backup and restore with bad files, sync lab, reduced motion, older and unreadable saved data, slow and failed downloads, and a check that nothing is sent anywhere. All data was synthetic. The microphone and camera were Chromium's built-in fakes.
+Every sound on its own card, seven screen widths and landscape, three recorded reps with playback, the 12-second limit, refused microphone and camera, mirror, sound check and targets, My Words with unsafe text, milestones, backup and restore with bad files, sync lab, reduced motion, older, damaged and unreadable saved data, a full store, slow and failed downloads, and a check that nothing is sent anywhere. All data was synthetic. The microphone and camera were Chromium's built-in fakes.

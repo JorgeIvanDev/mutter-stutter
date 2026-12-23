@@ -4,13 +4,13 @@ Parent-guided speech practice for ages 4 to 5. One static page: no build step, n
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app (V0.9.2) |
+| `index.html` | The whole app (V0.9.3) |
 | `mouth/v1/` | 27 looping mouth animations, a still for each, the home character, `manifest.json` |
 | `docs/REVIEW.md` | What changed since V0.9.1, test results, known gaps |
 | `docs/SOURCES.md` | Phonetic source for every mouth shape |
 | `tools/test_app.py` | End-to-end tests against the real app |
 | `tools/mouth/` | The art pipeline that makes `mouth/v1/` from the five artwork sheets |
-| `tools/integrate.py` | The exact, guarded edits that turned V0.9.1 into V0.9.2 |
+| `tools/integrate.py` | A record: the exact edits that turned V0.9.1 into V0.9.2. Later changes are ordinary commits |
 
 ## Run it
 

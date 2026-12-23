@@ -4,6 +4,8 @@
 usage: integrate.py BASELINE_DIR MOUTH_DIR HERO.webp OUTPUT_DIR
 from this repository: python3 tools/integrate.py V0.9.1_FOLDER mouth/v1 mouth/v1/hero.webp OUTPUT_DIR
 
+This is a record of that one step. V0.9.3 and later are ordinary commits on top of it, so do not run it over the current index.html.
+
 Every edit is an exact-match replacement that must hit exactly once; otherwise the script stops and writes nothing.
 Recording, playback, reps, ratings, progress, planner, backup and sync-lab code is not touched."""
 import hashlib,json,re,shutil,sys

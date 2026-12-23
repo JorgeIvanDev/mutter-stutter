@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end tests for Mutter Stutter V0.9.2, run in real Chromium against the real app (not a fixture).
+"""End-to-end tests for Mutter Stutter V0.9.3, run in real Chromium against the real app (not a fixture).
 
 usage: test_app.py APP_DIR BASELINE_DIR [SHOT_DIR]
 Synthetic data and Chromium's fake microphone/camera only. Exits non-zero if anything fails."""
@@ -23,6 +23,8 @@ VOICE='''(()=>{window.__spoken=[];const v={localService:true,lang:'en-US',name:'
 class U{constructor(t){this.text=t}};window.SpeechSynthesisUtterance=U;
 Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[v],speak:u=>window.__spoken.push(u.text),cancel(){}},configurable:true})})()'''
 DENY="navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('no','NotAllowedError'))"
+COPIES="Object.keys(localStorage).filter(k=>k.startsWith('mutter-v1-damaged-'))"
+TOUR="""()=>{for(const m of ['home','bank','checks','coach','results','history'])nav(m);weekly();for(const go of [()=>daily(),()=>check('f'),()=>check('m')]){go();for(let k=0;k<3;k++)advanceRep('manual');next('help')}nav('history');nav('home')}"""
 res=[]; T=[]
 def test(name):
     def d(f): T.append((name,f)); return f
@@ -43,7 +45,7 @@ class Ctx:
     def ready(s): s.p.wait_for_function("[...document.querySelectorAll('#models img')].every(i=>i.complete&&i.naturalWidth>0)",timeout=15000)
     def rec(s,ms=500):
         s.p.click('#record'); s.p.wait_for_function("document.getElementById('record').classList.contains('recording')"); s.p.wait_for_timeout(ms); s.p.click('#record'); s.p.wait_for_function("!document.getElementById('play').disabled")
-    def open(s,id_): s.p.evaluate("nav('coach')"); s.p.locator('.grid button').nth(list(EXPECT_ORDER).index(id_)).click()
+    def open(s,id_,k=0): s.p.evaluate("nav('coach')"); s.p.locator('.grid button').nth(sum(len(EXPECT[i]) for i in EXPECT_ORDER[:EXPECT_ORDER.index(id_)])+k).click()
 def eq(a,b,m=''):
     if a!=b: raise AssertionError(f'{m}: {str(a)[:300]!r} != {str(b)[:300]!r}')
 def ok(c,m):
@@ -65,9 +67,8 @@ def _(b):
     n=0
     with Ctx(b) as x:
         for id_,cards in EXPECT.items():
-            x.open(id_); eq(x.p.evaluate('q.length'),len(cards),id_+' cards')
             for k,(prompt,ids) in enumerate(cards):
-                x.ready(); eq(x.loops(),[f'mouth-{i}.webp' for i in ids],id_)
+                x.open(id_,k); eq(x.p.evaluate('q.length'),1,id_+' cards'); x.ready(); eq(x.loops(),[f'mouth-{i}.webp' for i in ids],id_)
                 if prompt: eq(x.p.inner_text('.word'),prompt,id_)
                 eq(x.p.locator('svg').count(),0,id_+' svg'); eq(x.p.locator('#models button').count(),x.p.locator('#models .example-audio').count(),id_+' extra buttons'); eq(x.p.locator('#models video,#models dialog,#models input').count(),0,id_)
                 for j in range(len(ids)):
@@ -75,7 +76,6 @@ def _(b):
                     for _ in range(5): a.append(Image.open(io.BytesIO(im.screenshot())).convert('RGB')); x.p.wait_for_timeout(330)
                     ok(max(max(c[1] for c in ImageChops.difference(a[0],f).getextrema()) for f in a[1:])>40,f'{id_} {ids[j]} is not moving on screen'); n+=1
                 ok(all(len(t)>20 for t in x.p.evaluate("[...document.querySelectorAll('#models img')].map(i=>i.alt)")),'alt text')
-                if k<len(cards)-1: x.p.evaluate("next('skip')")
         eq(x.err,[],'console'); return f'{n} loops seen moving'
 
 @test('Layout: every sound fits at 320, 360, 375, 390, 430, 768, 1280 wide and phone landscape')
@@ -84,7 +84,7 @@ def _(b):
     for w,h in((320,568),(360,740),(375,667),(390,844),(430,932),(768,1024),(1280,800),(844,390)):
         with Ctx(b,w=w,h=h) as x:
             for id_ in EXPECT:
-                x.open(id_); r=x.p.evaluate("({o:document.documentElement.scrollWidth-innerWidth,b:[...document.querySelectorAll('#models img')].map(i=>{const r=i.getBoundingClientRect(),c=i.closest('.panel').getBoundingClientRect();return [r.left-c.left,c.right-r.right,r.width/r.height]})})")
+                x.open(id_,len(EXPECT[id_])-1); r=x.p.evaluate("({o:document.documentElement.scrollWidth-innerWidth,b:[...document.querySelectorAll('#models img')].map(i=>{const r=i.getBoundingClientRect(),c=i.closest('.panel').getBoundingClientRect();return [r.left-c.left,c.right-r.right,r.width/r.height]})})")
                 ok(r['o']<=0,f'{id_} overflows at {w}'); ok(all(q[0]>=0 and q[1]>=0 and abs(q[2]-812/386)<.03 for q in r['b']),f'{id_} box at {w}: {r}'); n+=1
             for m in('home','coach','bank','checks','results','history'): x.p.evaluate(f"nav('{m}')"); ok(x.p.evaluate('document.documentElement.scrollWidth-innerWidth')<=0,f'{m} overflows at {w}')
             x.p.evaluate("nav('home')"); ok(x.p.evaluate("(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('h1'));return document.querySelector('.panel').getBoundingClientRect().right-r.getBoundingClientRect().right})()")>=8,f'home title leaves its card at {w}')
@@ -217,10 +217,76 @@ def _(b):
         x.btn('My Words'); x.p.fill('#word','elephant'); x.p.evaluate(hide); eq(x.p.input_value('#word'),'elephant','kept'); x.open('m'); x.btn('Said it without recording'); x.p.click('#record'); x.p.wait_for_function("document.getElementById('record').classList.contains('recording')"); x.p.evaluate('window.__t=stream.getTracks()[0]'); x.p.evaluate(hide)
         eq(x.p.evaluate('__t.readyState'),'ended','mic released'); eq(x.p.locator('.rep.done').count(),1,'finished rep kept'); ok(not x.p.evaluate("document.getElementById('record').classList.contains('recording')"),'button reset'); x.rec(300); eq(x.err,[],'console')
 
-@test('Saved data from older versions loads; damaged storage starts clean instead of crashing')
+@test('Saved data from the live V0.4 app loads untouched, with every rep counted')
+def _(b):
+    v4={'ratings':{'m':{'label':'Clear','observations':['clear','clear','clear']},'th':{'label':'Needs help','observations':['help']}},'targets':['th'],'history':[{'day':'12/16/2026','attempts':12},{'day':'12/17/2026','attempts':9}],'age':'4','bank':[{'word':'laugh','heard':'','sound':'l,f','rating':'almost','last':1797000000000},{'word':'spaghetti','heard':'pasketti','sound':''}]}
+    with Ctx(b,store=v4) as x:
+        ok('damaged' not in x.p.inner_text('#app'),'no notice'); eq(x.p.evaluate(COPIES),[],'no copy'); eq(x.data(),{**v4,'events':[]},'data'); x.btn('Progress'); t=x.p.inner_text('#app'); ok(re.search(r'21\s+completed reps',t) and '2 practice days' in t,'totals')
+        with x.p.expect_download(): x.btn('Export progress file')
+        eq(x.p.inner_text('#status'),'Backup prepared. Save it to Files.','backup can be restored'); x.p.evaluate(TOUR); eq(x.err,[],'console')
+
+@test('Saved data from older versions loads')
 def _(b):
     with Ctx(b,store={'ratings':{'f':{'label':'Almost','observations':['almost']}},'targets':['f'],'history':[{'day':'12/1/2026','attempts':9}],'age':'4','bank':[{'word':'fox','heard':'pox','sound':'f'}]}) as x: x.btn('Progress'); ok(re.search(r'9\s+completed reps',x.p.inner_text('#app')),'old totals'); x.p.reload(); eq(x.data()['bank'][0]['word'],'fox','kept'); eq(x.err,[],'console')
-    with Ctx(b,store='{broken') as x: eq(len(x.data()['bank']),2,'defaults'); x.btn('Personalized daily training'); x.ready(); eq(x.err,[],'console')
+
+GOOD={'ratings':{'f':{'label':'Almost','observations':['almost']}},'targets':['f'],'history':[{'day':'12/1/2026','attempts':9}],'age':'4','bank':[{'word':'fox','heard':'pox','sound':'f'}],'events':[{'type':'rep','id':'f','word':'fa','value':'manual','at':1798000000000}]}
+DAMAGE={'targets null':{'targets':None},'targets number':{'targets':5},'history null':{'history':None},'history entry null':{'history':[None,*GOOD['history']]},'ratings null':{'ratings':None},'ratings list':{'ratings':[1]},'observations number':{'ratings':{'f':{'label':'Almost','observations':7}}},
+ 'word null':{'bank':[None,*GOOD['bank']]},'word with numeric sound':{'bank':[{'word':'fox','heard':'pox','sound':3}]},'event null':{'events':[None,*GOOD['events']]},'event without a time':{'events':[{'type':'rep','id':'f','word':'fa'},*GOOD['events']]},'event with an impossible time':{'events':[{'type':'rep','id':'f','at':1e20},*GOOD['events']]},'rep with a strange result':{'events':[{'type':'rep','id':'f','word':'fa','value':9,'at':1797000000000},*GOOD['events']]},
+ 'history without a date':{'history':[{'attempts':4},*GOOD['history']]},'unknown rating label':{'ratings':{'f':{'label':5,'observations':['help']}}},'same word twice':{'bank':[*GOOD['bank'],*GOOD['bank']]}}
+KEEPS={'event without a time':2,'event with an impossible time':2,'rep with a strange result':2,'history without a date':2}      # damaged only in the date or result: the practice itself still counts
+@test('Damaged saved data: all screens work, readable entries survive, the untouched original can be saved or removed')
+def _(b):
+    with tempfile.TemporaryDirectory() as td:
+        for n,st in [(k,json.dumps({**GOOD,**v})) for k,v in DAMAGE.items()]+[('cut-off text','{"bank":[{"word":"fox"}],"ev'),('a bare list','[1,2,3]'),('the word null','null')]:
+            with Ctx(b,store=st) as x:
+                eq(x.err,[],n); ok('Some saved data was damaged' in x.p.inner_text('#app'),n+': parent is told'); keys=x.p.evaluate(COPIES); eq(len(keys),1,n+' copies'); eq(x.p.evaluate('k=>localStorage.getItem(k)',keys[0]),st,n+' original'); d=x.data()
+                if n in DAMAGE:
+                    for f,v in GOOD.items():
+                        if f not in DAMAGE[n]: eq(d[f],v,f'{n}: {f} untouched')
+                        elif isinstance(DAMAGE[n][f],list) and len(DAMAGE[n][f])>1: eq(d[f][-1],v[0],f'{n}: good {f} entry kept'); eq(len(d[f]),KEEPS.get(n,1),f'{n}: {f} count')
+                    if n=='unknown rating label': eq(d['ratings']['f']['label'],'Needs help',n)
+                x.p.evaluate(TOUR); eq(x.err,[],n+' screens'); x.p.reload(); ok('damaged' not in x.p.inner_text('#app'),n+': told once'); eq(x.p.evaluate(COPIES),keys,n+' one copy only'); x.btn('Progress'); x.p.on('dialog',lambda q:q.accept())
+                with x.p.expect_download() as dl: x.btn('Save as file')
+                f=Path(td)/'o.txt'; dl.value.save_as(f); eq(f.read_text(),st,n+' saved file'); before=x.data(); x.btn('Remove',exact=True); eq(x.p.evaluate(COPIES),[],n+' removed'); eq(x.data(),before,n+' progress after removing'); ok('Damaged original ·' not in x.p.inner_text('#app'),n+' row gone')
+    return f'{len(DAMAGE)+3} kinds of damage'
+
+RANDOM="""r=>{const rnd=()=>(r=(r*16807)%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)],many=(n,f)=>Array.from({length:Math.floor(rnd()*n)},(_,j)=>f(j)),now=1798000000000,sc=['clear','almost','help'],ids=D.map(d=>d.id);
+ const v={ratings:{},targets:ids.filter(()=>rnd()<.2),history:many(6,j=>rnd()<.5?{day:'12/'+(j+1)+'/2026',attempts:3+j}:{day:'2026-12-0'+(j+1),attempts:3,tracked:true}),age:'4',bank:many(6,j=>({word:'w'+j,heard:rnd()<.5?'x':'',sound:pick(['','f','l,f']),...(rnd()<.5?{rating:pick(sc),last:now-j}:{})})),events:many(30,j=>{const d=pick(D),t=pick(['rep','check','rating']);return {type:t,id:rnd()<.2?'word:w1':d.id,word:pick(d.words),value:t==='rep'?pick(['manual','recorded']):pick(sc),at:now-j*36e5}})};
+ for(const id of ids)if(rnd()<.2)v.ratings[id]={label:pick(['Needs help','Almost','Clear']),observations:many(4,()=>pick(sc))};return {v,rnd,pick}}"""
+@test('Healthy saved data loads exactly as stored: 300 random histories')
+def _(b):
+    with Ctx(b) as x:
+        bad=x.p.evaluate("()=>{const R=%s,out=[];for(let k=1;k<=300;k++){const {v}=R(k*7919),raw=JSON.stringify(v),r=readSaved(raw);if(r.damaged||JSON.stringify(r.data)!==raw)out.push(k)}return out}"%RANDOM); eq(bad,[],'changed'); eq(x.p.evaluate(COPIES),[],'no copies')
+    with Ctx(b,store=GOOD) as x: ok('damaged' not in x.p.inner_text('#app'),'no notice'); eq(x.data(),GOOD,'stored'); eq(x.p.evaluate(COPIES),[],'no copy')
+
+@test('Random damage, 500 rounds: no crash, no undamaged entry lost, second load finds nothing wrong')
+def _(b):
+    js="""()=>{const R=%s,tour=%s,junk=[null,true,5,-1,1e20,'','junk',[],{},[null],{a:1},[[1]]],same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),out=[];let hits=0;
+    for(let k=1;k<=500;k++){const {v,rnd,pick}=R(k*104729),c=JSON.parse(JSON.stringify(v)),hurt=new Set();
+     for(let t=0;t<1+Math.floor(rnd()*3);t++){const f=pick(['ratings','targets','history','bank','events']),o=c[f],keys=o&&typeof o==='object'?Object.keys(o):[];
+      if(!keys.length||rnd()<.15){c[f]=pick(junk);hurt.add(f);continue}const e=pick(keys);hurt.add(f+'/'+e);if(o[e]&&typeof o[e]==='object'&&rnd()<.6)o[e][pick(Object.keys(o[e]))]=pick(junk);else o[e]=pick(junk)}
+     try{const r=readSaved(JSON.stringify(c)),d=r.data;hits+=r.damaged;
+      for(const f of ['targets','history','bank','events']){if(hurt.has(f))continue;let at=0;for(const [e,x] of v[f].entries()){if(hurt.has(f+'/'+e))continue;while(at<d[f].length&&!same(d[f][at],x))at++;if(at++>=d[f].length)throw Error('lost '+f+' '+e)}}
+      if(!hurt.has('ratings'))for(const id in v.ratings)if(!hurt.has('ratings/'+id)&&!same(d.ratings[id],v.ratings[id]))throw Error('lost rating '+id);
+      if(!hurt.has('events')){const reps=l=>l.filter(e=>e&&e.type==='rep'&&typeof e.id==='string'&&e.id).length;if(reps(d.events)<reps(c.events))throw Error('lost a rep')}
+      const odd=JSON.stringify([d.targets,Object.keys(d.ratings),d.bank.map(b=>b.sound),d.events.map(e=>[e.id,e.type])]).includes('junk');let restorable=true;s=d;try{validateBackup(backupData())}catch{restorable=false}if(!restorable&&!odd)throw Error('backup cannot be restored');
+      const again=readSaved(JSON.stringify(d));if(again.damaged||!same(again.data,d))throw Error('not stable');
+      s=d;tour()}catch(e){out.push(k+': '+e.message)}}
+    return {out:out.slice(0,5),hits}}"""%(RANDOM,TOUR)
+    with Ctx(b) as x: q=x.p.evaluate(js); eq(q['out'],[],'failures'); ok(q['hits']>300,'damage was real'); eq(x.err,[],'console'); return f"{q['hits']} of 500 needed repair"
+
+@test('Storage full: the damaged original is never overwritten, and saving resumes once it is removed or replaced')
+def _(b):
+    full="{const w=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith('mutter-v1-damaged-'))throw new DOMException('full','QuotaExceededError');return w.call(this,k,v)}}"; st=json.dumps({**GOOD,'targets':None})
+    for how in('remove','import'):
+        with tempfile.TemporaryDirectory() as td,Ctx(b,init=[full],store=st) as x:
+            x.p.on('dialog',lambda q:q.accept()); ok('Storage is full' in x.p.inner_text('#status'),'told'); x.p.evaluate(TOUR); eq(x.p.evaluate("localStorage.getItem('mutter-v1')"),st,'original untouched'); x.btn('Progress'); f=Path(td)/'o'
+            with x.p.expect_download() as dl: x.btn('Save as file')
+            dl.value.save_as(f); eq(f.read_text(),st,'saved file')
+            if how=='remove': x.btn('Remove',exact=True)
+            else:
+                f.write_text(json.dumps({'format':'mutter-stutter-backup','version':1,'data':GOOD})); x.p.set_input_files('#backupFile',f); x.p.wait_for_function("document.getElementById('status').textContent==='Progress restored.'")
+            n=len(x.data()['events']); x.open('m'); x.btn('Said it without recording'); eq(len(x.data()['events']),n+1,'saving resumed'); eq(x.err,[],'console')
 
 @test('Slow or failed download: the right still shows at once, and the page does not jump')
 def _(b):
@@ -245,10 +311,10 @@ if __name__=='__main__':
             except Exception as e: res.append((False,n,(str(e) or repr(e)).split('\n')[0][:400])); traceback.print_exc() if os.environ.get('TRACE') else None
             print(('PASS ' if res[-1][0] else 'FAIL ')+n+(f'  [{res[-1][2]}]' if res[-1][2] else '')+f'  {time.time()-t:.1f}s',flush=True)
         if SHOTS:
-            for i in('home','f','l','s','th','m','r','stop','ee'):
+            for i in('home','f','l','s','th','m','r','stop','oo'):
                 with Ctx(b,device_scale_factor=2) as x:
-                    if i=='stop': x.open('blends'); x.p.evaluate("next('skip')")
-                    elif i=='ee': x.open('vowels'); x.p.evaluate("next('skip')")
+                    if i=='stop': x.open('blends',1)
+                    elif i=='oo': x.open('vowels',2)
                     elif i!='home': x.open(i)
                     if i!='home': x.ready(); x.p.wait_for_timeout(1500)
                     else: x.p.wait_for_function("document.querySelector('.intro img').complete")
