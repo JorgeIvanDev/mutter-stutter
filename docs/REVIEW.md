@@ -1,8 +1,29 @@
-# V0.10.0 for independent review
+# V0.11.0 for independent review
 
-## New in this version: silly phrases
+## New in this version: better on a real phone
 
-The owner asked for phrases that practice one sound, such as "My shoe is in the shower." Home now has a **Silly phrases** button. Pick one of the 30 sounds and three phrases open, one at a time, on the ordinary practice card: same mouth loop, three reps, recording, playback and parent rating. The target letters are green and underlined. There are 120 phrases, four for each sound, and each visit starts with the ones not said for longest. `docs/PHRASES.md` has the full list.
+The owner asked what would make the app better, and to build and merge it. These came first because they affect every session on an iPhone.
+
+| Problem | What the app does now |
+|---|---|
+| Safari can erase a site's saved data after seven days of use without a visit. A week off could lose his progress | The app can go on the Home Screen, where that rule does not apply. After three tries, an iPhone parent sees one short notice with the steps. "Not now" hides it for good, and Progress & backup keeps the link |
+| A Home Screen app starts with its own empty storage | The steps begin with Export progress file and end with importing it |
+| iPhones list robot and joke voices to web pages, and "Hear it" took the first American voice | `bestVoice()` picks a natural American voice. Robots are the last resort, and joke voices are never used |
+| The phone dims and locks while he watches the mouth | The screen stays on during practice and sound checks only |
+| Each new card waited for its animation | The next card's animation is fetched while he works on this one |
+| Nothing opened without a signal | `sw.js` keeps the page and every animation already seen. On the Home Screen, all 54 pictures are saved once, about 8 MB |
+
+Finishing a session now shows the character, a star for each try, any new milestone, and one next step. After two Clear ratings in a row for a sound in single words, that step is silly phrases for the same sound. Stars count tries, never accuracy. With Reduce Motion on, nothing moves.
+
+Silly phrases lists his focus sounds first.
+
+**Recording, reps, ratings, daily training and the saved data are unchanged.** The 43-step comparison with V0.9.1 still matches, leaving out what is marked `data-new`.
+
+**Look hardest at `sw.js`.** A mistake there could pin an old version on a phone. It always asks the network for the page first and uses the saved copy only if the network or server fails, or takes over four seconds. Tests cover all three, and check that a new version on the server shows on the next visit.
+
+## Silly phrases (V0.10.0)
+
+The owner also asked for phrases that practice one sound, such as "My shoe is in the shower." Home now has a **Silly phrases** button. Pick one of the 30 sounds and three phrases open, one at a time, on the ordinary practice card: same mouth loop, three reps, recording, playback and parent rating. The target letters are green and underlined. There are 120 phrases, four for each sound, and each visit starts with the ones not said for longest. `docs/PHRASES.md` has the full list.
 
 | Rule for every phrase | How it is checked |
 |---|---|
@@ -61,7 +82,7 @@ The damage and no-room tests fail on V0.9.2, as they should.
 | Painted loops for every supported sound | Done: 27 loops, all animated, none static |
 | Built into the real practice card | Done. No play buttons, popups or extra screens |
 | Drawn (vector) faces | Removed from every screen |
-| Tests on the real app | 30 of 30 passed in Chromium (`docs/test-results.txt`) |
+| Tests on the real app | 38 of 38 passed in Chromium (`docs/test-results.txt`) |
 | Production (`mutter-stutter.vercel.app`) | Not touched |
 | Separate Vercel preview | Link and deployment ID are in the pull request |
 | Production builds from this repository | Switched off by `ignoreCommand` in `vercel.json`. Vercel labels a new project's first build Production, and the guard skipped it, so `mutter-stutter-preview` has no production deployment |

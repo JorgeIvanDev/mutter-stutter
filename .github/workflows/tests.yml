@@ -1,0 +1,43 @@
+name: Tests
+# Runs the full suite whenever the app or its tests change: in Chromium, and in WebKit, the engine Safari is built on.
+on:
+  push:
+    branches: ['**']
+    paths: ['index.html', 'sw.js', 'manifest.webmanifest', 'mouth/**', 'icons/**', 'tools/**', 'docs/PHRASES.md', '.github/workflows/tests.yml']
+  workflow_dispatch:
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  suite:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          python3 -m pip install --quiet --user --break-system-packages playwright pillow
+          python3 -m playwright install --with-deps ${{ matrix.browser }}
+          git worktree add ../v0.9.1 01cedef
+          sudo apt-get install -y -qq fonts-inter > /dev/null      # close to the iPhone's own letters; this machine's default is much wider
+          echo '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig><alias><family>system-ui</family><prefer><family>Inter</family></prefer></alias><alias><family>sans-serif</family><prefer><family>Inter</family></prefer></alias></fontconfig>' | sudo tee /etc/fonts/conf.d/56-prefer-inter.conf > /dev/null
+          sudo fc-cache -f
+          fc-list | grep -c Inter
+          fc-match system-ui
+      - run: python3 tools/test_app.py . ../v0.9.1 shots
+        env:
+          BROWSER: ${{ matrix.browser }}
+          TRACE: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.browser }}
+          path: shots
+          if-no-files-found: ignore

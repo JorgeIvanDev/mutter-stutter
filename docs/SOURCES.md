@@ -39,6 +39,15 @@ Each phrase leaves out the sound a child is most likely to say instead:
 | Gliding | "wabbit" for "rabbit", "weg" for "leg" | 12 |
 | Close pairs: P and B, T and D, K and G, F and V, S and Z, CH and J, CH and SH, S and SH, TH and F or S, N and NG | | None. Added as a precaution |
 
+## Phone behavior
+
+| Fact | Source |
+|---|---|
+| Safari erases script-written storage after seven days of use without a visit; Home Screen apps are spared | 15, 16 |
+| Home Screen apps do not share storage with Safari | 17 |
+| Which iPhone voices are natural, robotic or novelty | 18 |
+| Keeping the screen on works in Safari from 16.4, and in Home Screen apps from iOS 18.4 | 19 |
+
 ## References
 
 1. Broeders and Gussenhoven, *An Introduction to American English Phonetics*, 8.3. https://opentextbooks.rug.nl/americanenglishphonetics2/chapter/8-3-place-of-articulation/
@@ -55,5 +64,10 @@ Each phrase leaves out the sound a child is most likely to say instead:
 12. ASHA, *Selected Phonological Processes (Patterns)*. https://www.asha.org/practice-portal/clinical-topics/articulation-and-phonology/selected-phonological-processes/
 13. Wisconsin Department of Public Instruction, *Phonological Processes*. https://dpi.state.wi.us/sites/default/files/imce/sped/sl-phon-process-chart.pdf
 14. CMU Pronouncing Dictionary, used by `tools/phrases.py`. https://github.com/cmusphinx/cmudict
+15. WebKit, *Full Third-Party Cookie Blocking and More*, "7-Day Cap on All Script-Writeable Storage". https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/
+16. WebKit, *CNAME Cloaking and Bounce Tracking Defense*, "Home Screen Web Application Domain Exempt From ITP". https://webkit.org/blog/11338/cname-cloaking-and-bounce-tracking-defense/
+17. WebKit bug 181849, marked as by design. https://bugs.webkit.org/show_bug.cgi?id=181849
+18. Readium Speech, recommended voices and voice filters. https://github.com/readium/speech
+19. WebKit bug 254545. https://bugs.webkit.org/show_bug.cgi?id=254545
 
-Sources 10 to 13 were read as search extracts. Sources 1, 4, 5, 6, 7, 8 and 9 were read as search extracts and abstracts, not in full. Sources 2 and 3 were read as page summaries.
+Sources 10 to 13, 15 to 17 and 19 were read as search extracts. Sources 1, 4, 5, 6, 7, 8 and 9 were read as search extracts and abstracts, not in full. Sources 2 and 3 were read as page summaries.

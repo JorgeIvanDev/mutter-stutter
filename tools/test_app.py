@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""End-to-end tests for Mutter Stutter V0.10.0, run in real Chromium against the real app (not a fixture).
+"""End-to-end tests for Mutter Stutter V0.11.0, run in real Chromium against the real app (not a fixture).
 
 usage: test_app.py APP_DIR BASELINE_DIR [SHOT_DIR]
-Synthetic data and Chromium's fake microphone/camera only. Exits non-zero if anything fails."""
+Synthetic data and Chromium's fake microphone/camera only. Exits non-zero if anything fails.
+BROWSER=webkit runs it in the engine Safari is built on, with a phone's touch screen, minus the tests that need the fake microphone or camera."""
 import functools,hashlib,http.server,io,json,os,re,sys,tempfile,threading,time,traceback
 from pathlib import Path
 from PIL import Image,ImageChops
@@ -11,7 +12,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent)); import phrases as PH
 APP,BASE=Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve(); SHOTS=Path(sys.argv[3]).resolve() if len(sys.argv)>3 else None
 if SHOTS: SHOTS.mkdir(parents=True,exist_ok=True)
 class Q(http.server.SimpleHTTPRequestHandler):
-    extensions_map={**http.server.SimpleHTTPRequestHandler.extensions_map,'.webp':'image/webp'}
+    extensions_map={**http.server.SimpleHTTPRequestHandler.extensions_map,'.webp':'image/webp','.js':'text/javascript','.webmanifest':'application/manifest+json'}
     def log_message(s,*a): pass
 class S(http.server.ThreadingHTTPServer):
     def handle_error(s,*a): pass                 # a page was closed while a picture was still downloading
@@ -25,15 +26,16 @@ class U{constructor(t){this.text=t}};window.SpeechSynthesisUtterance=U;
 Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[v],speak:u=>window.__spoken.push(u.text),cancel(){}},configurable:true})})()'''
 DENY="navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('no','NotAllowedError'))"
 COPIES="Object.keys(localStorage).filter(k=>k.startsWith('mutter-v1-damaged-'))"
-TOUR="""()=>{for(const m of ['home','phrases','bank','checks','coach','results','history'])nav(m);weekly();for(const go of [()=>daily(),()=>check('f'),()=>check('m'),()=>silly('f','fa')]){go();for(let k=0;k<3;k++)advanceRep('manual');next('help')}nav('history');nav('home')}"""
+TOUR="""()=>{for(const m of ['home','phrases','bank','checks','coach','results','history','keep'])nav(m);weekly();for(const go of [()=>daily(),()=>check('f'),()=>check('m'),()=>silly('f','fa')]){go();for(let k=0;k<3;k++)advanceRep('manual');next('help')}nav('history');nav('home')}"""
+KIND=os.environ.get('BROWSER','chromium'); FAKE=('Side by side with your V0.9.1','Three recorded reps','Recording stops','Mirror','Fixed: leaving','Private','Microphone or camera refused','Silly phrases: record','Screen stays')      # need Chromium's fake microphone, camera or full control of the page clock
 res=[]; T=[]
 def test(name):
     def d(f): T.append((name,f)); return f
     return d
 class Ctx:
     """fresh browser profile; collects console errors and every request"""
-    def __init__(s,b,url=NEW,w=390,h=844,init=(),store=None,**k):
-        s.c=b.new_context(viewport={'width':w,'height':h},accept_downloads=True,permissions=['microphone','camera'],**k); s.p=s.c.new_page(); s.err=[]; s.req=[]
+    def __init__(s,b,url=NEW,w=390,h=844,init=(),store=None,service_workers='block',**k):
+        s.c=b.new_context(viewport={'width':w,'height':h},accept_downloads=True,service_workers=service_workers,**({'permissions':['microphone','camera']} if KIND=='chromium' else {'has_touch':True,'is_mobile':w<768}),**k); s.p=s.c.new_page(); s.err=[]; s.req=[]
         s.p.on('pageerror',lambda e:s.err.append(str(e))); s.p.on('console',lambda m:s.err.append(m.text) if m.type=='error' else None); s.p.on('request',lambda r:s.req.append((r.method,r.url)))
         for i in init: s.p.add_init_script(i)
         if store is not None: s.p.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('mutter-v1',%s)}"%json.dumps(store if isinstance(store,str) else json.dumps(store)))
@@ -87,14 +89,14 @@ def _(b):
             for id_ in EXPECT:
                 x.open(id_,len(EXPECT[id_])-1); r=x.p.evaluate("({o:document.documentElement.scrollWidth-innerWidth,b:[...document.querySelectorAll('#models img')].map(i=>{const r=i.getBoundingClientRect(),c=i.closest('.panel').getBoundingClientRect();return [r.left-c.left,c.right-r.right,r.width/r.height]})})")
                 ok(r['o']<=0,f'{id_} overflows at {w}'); ok(all(q[0]>=0 and q[1]>=0 and abs(q[2]-812/386)<.03 for q in r['b']),f'{id_} box at {w}: {r}'); n+=1
-            for m in('home','phrases','coach','bank','checks','results','history'): x.p.evaluate(f"nav('{m}')"); ok(x.p.evaluate('document.documentElement.scrollWidth-innerWidth')<=0,f'{m} overflows at {w}')
+            for m in('home','phrases','coach','bank','checks','results','history','keep'): x.p.evaluate(f"nav('{m}')"); ok(x.p.evaluate('document.documentElement.scrollWidth-innerWidth')<=0,f'{m} overflows at {w}')
             x.p.evaluate("nav('home')"); ok(x.p.evaluate("(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('h1'));return document.querySelector('.panel').getBoundingClientRect().right-r.getBoundingClientRect().right})()")>=8,f'home title leaves its card at {w}')
     return f'{n} sound/size combinations'
 
 def session(x):
-    """one long scripted visit; returns what the app stored and showed after every step (the Silly phrases button on Home is new, so it is left out)"""
+    """one long scripted visit; returns what the app stored and showed after every step (what V0.9.1 did not have, marked data-new, is left out)"""
     out=[]
-    def snap(t): out.append((t,x.data(),x.p.evaluate("(()=>{const a=document.getElementById('app').cloneNode(true);a.querySelectorAll('#models,.intro svg,.intro img,[onclick*=phrases]').forEach(e=>e.remove());return a.textContent})()"),x.p.inner_text('#status')))
+    def snap(t): out.append((t,x.data(),x.p.evaluate("(()=>{const a=document.getElementById('app').cloneNode(true);a.querySelectorAll('#models,.intro svg,.intro img,[onclick*=phrases],[data-new]').forEach(e=>e.remove());return a.textContent})()"),x.p.inner_text('#status')))
     snap('home'); x.btn('Personalized daily training')
     for k,(kinds,rate) in enumerate([(('rec','man','skip'),'Clear'),(('man','man','man'),'Almost'),(('rec','rec','rec'),'Needs help'),(('skip','skip','skip'),'Continue without rating')]):
         snap(f'card {k}')
@@ -351,6 +353,83 @@ def _(b):
         x.p.evaluate("go('practice',[custom({word:'soccer ball',sound:'s'})])"); eq(x.p.locator('.word.phrase').count(),0,'short words keep the big text')
     return 'most lines at '+', '.join(out)
 
+SAFARI="Object.defineProperty(navigator,'standalone',{get:()=>false})"; HOMESCREEN=SAFARI.replace('false','true')
+LOCK="""(()=>{window.__locks=[];const make=()=>{const l=new EventTarget();l.released=false;l.release=()=>{if(!l.released){l.released=true;l.dispatchEvent(new Event('release'))}return Promise.resolve()};__locks.push(l);return l};
+Object.defineProperty(navigator,'wakeLock',{value:{request:()=>window.__refuse?Promise.reject(new DOMException('low power','NotAllowedError')):new Promise(r=>setTimeout(()=>r(make()),30))},configurable:true})})()"""
+HIDE="Object.defineProperty(document,'hidden',{value:%s,configurable:true});document.dispatchEvent(new Event('visibilitychange'))"
+@test('Voice: a natural American voice is chosen from an iPhone list that starts with robots and jokes')
+def _(b):
+    mk=lambda *a:[{'name':n,'lang':l,'localService':loc,'voiceURI':u} for n,l,u,loc in a]
+    eddy=('Eddy (English (US))','en-US','com.apple.eloquence.en-US.Eddy',True); bad=('Bad News','en-US','com.apple.speech.synthesis.voice.BadNews',True); alb=('Albert','en-US','com.apple.speech.synthesis.voice.Albert',True); sam=('Samantha','en-US','com.apple.voice.compact.en-US.Samantha',True); dan=('Daniel','en-GB','com.apple.voice.compact.en-GB.Daniel',True); eva=('Evan (Enhanced)','en-US','com.apple.voice.enhanced.en-US.Evan',True); net=('Google US English','en-US','Google US English',False); fr=('Thomas','fr-FR','x',True); droid=('English United States','en_US','en-us-x-iob-local',True)
+    with Ctx(b,init=[VOICE]) as x:
+        for want,have in(('Samantha',(alb,bad,eddy,dan,sam)),('Evan (Enhanced)',(eddy,sam,eva)),('Eddy (English (US))',(alb,bad,dan,eddy)),('Daniel',(alb,bad,dan,fr)),('English United States',(net,droid)),(None,(alb,bad,net,fr)),(None,())): eq(x.p.evaluate('l=>bestVoice(l)?.name??null',mk(*have)),want,str([h[0] for h in have]))
+        eq(x.p.evaluate("bestVoice(speechSynthesis.getVoices()).name"),'Test voice','plain voice'); x.p.evaluate("speechSynthesis.getVoices=()=>[{name:'Bells',lang:'en-US',localService:true,voiceURI:'b'}];silly('sh','')"); x.btn('Hear it'); eq(x.p.inner_text('#status'),'No local voice available; have a parent model it.','only jokes'); eq(x.p.evaluate('__spoken'),[],'said nothing')
+
+@test('Screen stays on during practice only: one lock at a time, let go on leaving, taken again on return, refusal is harmless')
+def _(b):
+    held="__locks.filter(l=>!l.released).length"
+    with Ctx(b,init=[LOCK]) as x:
+        x.p.wait_for_timeout(80); eq(x.p.evaluate('__locks.length'),0,'none on Home'); x.p.evaluate("silly('sh','')"); x.p.wait_for_timeout(80); eq(x.p.evaluate(held),1,'practice'); [x.btn('Said it without recording') for _ in range(3)]; x.btn('Clear',exact=True); x.p.wait_for_timeout(80); eq(x.p.evaluate('[__locks.length,%s]'%held),[1,1],'next card keeps the same lock')
+        x.p.evaluate(HIDE%'true'); x.p.evaluate("__locks.forEach(l=>l.release())"); x.p.wait_for_timeout(80); eq(x.p.evaluate(held),0,'phone put away'); x.p.evaluate(HIDE%'false'); x.p.wait_for_timeout(80); eq(x.p.evaluate(held),1,'back again'); x.btn('Home'); x.p.wait_for_timeout(80); eq(x.p.evaluate(held),0,'left practice')
+        x.p.evaluate("for(let k=0;k<6;k++){explore('m','ma');nav('home')}"); x.p.wait_for_timeout(120); eq(x.p.evaluate(held),0,'quick in and out leaves nothing on'); x.p.evaluate("window.__refuse=1;explore('m','ma')"); x.p.wait_for_timeout(80); x.p.evaluate("window.__refuse=0;nav('home');explore('f','fa')"); x.p.wait_for_timeout(80); eq(x.p.evaluate(held),1,'works after a refusal'); eq(x.err,[],'console')
+
+@test('No waiting between cards: the next mouth is fetched while he works on this one')
+def _(b):
+    with Ctx(b) as x:
+        seen=lambda i:any(r[1].endswith(f'mouth-{i}.webp') for r in x.req); x.p.evaluate("go('practice',[item(D.find(d=>d.id==='m'),'ma'),{...item(D.find(d=>d.id==='blends'),'stop'),key:'stop'},item(D.find(d=>d.id==='z'),'zoo')])"); x.ready(); x.p.wait_for_timeout(2200); ok(seen('s') and seen('t'),'next card (both sounds of ST) is ready'); ok(not seen('z'),'only the next one'); [x.btn('Said it without recording') for _ in range(3)]; x.btn('Clear',exact=True); n=len([r for r in x.req if r[1].endswith('mouth-s.webp')]); x.ready(); eq(len([r for r in x.req if r[1].endswith('mouth-s.webp')]),n,'not fetched twice')
+    with Ctx(b,reduced_motion='reduce') as x: x.p.evaluate("silly('sh','');q[1]=item(D.find(d=>d.id==='z'),'zoo')"); x.p.wait_for_timeout(1800); ok(not any('mouth-z' in r[1] for r in x.req),'no loops fetched when motion is off')
+
+def app_copy(td):
+    import shutil; d=Path(td)/'app'; d.mkdir(); [shutil.copy(APP/f,d/f) for f in('index.html','sw.js','manifest.webmanifest')]; [shutil.copytree(APP/f,d/f) for f in('mouth','icons')]; return d
+@test('No signal: after one visit the app opens and practice works with the server gone; a new version still gets through')
+def _(b):
+    with tempfile.TemporaryDirectory() as td:
+        d=app_copy(td); srv=S(('127.0.0.1',0),functools.partial(Q,directory=str(d))); port=srv.server_port; threading.Thread(target=srv.serve_forever,daemon=True).start()
+        with Ctx(b,f'http://127.0.0.1:{port}/',service_workers='allow',init=[VOICE]) as x:
+            x.p.evaluate('navigator.serviceWorker.ready.then(()=>1)'); x.p.reload(); x.p.wait_for_function('navigator.serviceWorker.controller'); x.open('f'); x.ready(); x.p.wait_for_timeout(400); srv.shutdown(); srv.server_close()
+            x.p.reload(); ok('Train your' in x.p.inner_text('#app'),'opens'); x.open('f'); x.ready(); eq(x.loops(),['mouth-f.webp'],'a sound seen before still moves'); x.btn('Said it without recording'); eq(x.data()['events'][-1]['value'],'manual','saved'); x.open('zh'); x.p.wait_for_timeout(500); ok(x.p.locator('#record').is_enabled(),'a sound never seen: practice still works')
+            h=(d/'index.html').read_text(encoding='utf-8'); ver=re.search(r'V\d+\.\d+\.\d+',h)[0]; (d/'index.html').write_text(h.replace(ver,'V9.9.9'),encoding='utf-8'); srv=S(('127.0.0.1',port),functools.partial(Q,directory=str(d))); threading.Thread(target=srv.serve_forever,daemon=True).start()
+            x.p.reload(); ok('V9.9.9' in x.p.inner_text('header'),'new version shows at once'); eq(len(x.data()['events']),1,'progress kept'); srv.shutdown(); srv.server_close(); x.p.reload(); ok('V9.9.9' in x.p.inner_text('header'),'and is the one saved')
+            class Down(Q):
+                def do_GET(s): s.send_error(503)
+            srv=S(('127.0.0.1',port),functools.partial(Down,directory=str(d))); threading.Thread(target=srv.serve_forever,daemon=True).start(); x.p.reload(); ok('V9.9.9' in x.p.inner_text('header'),'a server that answers with an error also gives the saved copy')
+            class Slow(Q):
+                def do_GET(s): time.sleep(7); super().do_GET()
+            srv.shutdown(); srv.server_close(); srv=S(('127.0.0.1',port),functools.partial(Slow,directory=str(d))); threading.Thread(target=srv.serve_forever,daemon=True).start(); at=time.time(); x.p.reload(wait_until='domcontentloaded'); ok('V9.9.9' in x.p.inner_text('header') and time.time()-at<6,'a very slow signal gives the saved copy after four seconds'); srv.shutdown(); srv.server_close()
+
+@test('Home Screen app: saves all 54 pictures for offline use, asks to keep its data, and shows no Safari advice')
+def _(b):
+    keep="Object.defineProperty(navigator.storage,'persist',{value:()=>{window.__persist=(window.__persist||0)+1;return Promise.resolve(true)},configurable:true})"; ev=[{'type':'rep','id':'m','word':'ma','value':'manual','at':int(time.time()*1000)-k} for k in range(5)]; st={'events':ev,'history':[],'targets':[],'ratings':{},'bank':[],'age':'4'}
+    with Ctx(b,service_workers='allow',init=[HOMESCREEN,keep],store=st) as x:
+        end=time.time()+30
+        while x.p.evaluate("caches.open('mutter-art-v1').then(c=>c.keys()).then(k=>k.length)")<54: ok(time.time()<end,'all saved in 30 s'); x.p.wait_for_timeout(100)
+        eq(x.p.evaluate('__persist'),1,'asked once'); ok('Keep his progress safe' not in x.p.inner_text('#app'),'no advice'); x.btn('Progress'); eq(x.p.get_by_text('Keep it safe on the Home Screen').count(),0,'no advice in Progress'); n=len(x.req); x.p.reload(); x.p.wait_for_timeout(1200); eq([r[1] for r in x.req[n:] if '/mouth/v1/mouth-' in r[1]],[],'not fetched again'); eq(x.err,[],'console')
+    m=json.loads((APP/'manifest.webmanifest').read_text()); ok(m['display']=='standalone' and all(Image.open(APP/i['src']).size==tuple(int(v) for v in i['sizes'].split('x')) for i in m['icons']),'manifest'); eq(Image.open(APP/'icons/icon-180.png').size,(180,180),'iPhone icon'); eq(Image.open(APP/'icons/icon-180.png').mode,'RGB','no see-through corners')
+
+@test('Safari advice: appears on an iPhone after three tries, explains the steps, and Not now is final')
+def _(b):
+    with Ctx(b,init=[SAFARI]) as x:
+        ok('Keep his progress safe' not in x.p.inner_text('#app'),'not on the first visit'); x.open('m'); [x.btn('Said it without recording') for _ in range(3)]; x.btn('Clear',exact=True); x.btn('Home'); ok('Keep his progress safe' in x.p.inner_text('#app'),'after three tries'); x.btn('Show me how'); t=x.p.inner_text('#app'); ok(all(w in t for w in('Add to Home Screen','import the file','Export progress file')),'steps')
+        with x.p.expect_download(): x.btn('Export progress file')
+        x.btn('Home'); x.btn('Not now'); ok('Keep his progress safe' not in x.p.inner_text('#app'),'gone'); d=x.data(); x.p.reload(); ok('Keep his progress safe' not in x.p.inner_text('#app'),'still gone'); eq(x.data(),d,'progress untouched'); x.btn('Progress'); x.btn('Keep it safe on the Home Screen'); ok('Add to Home Screen' in x.p.inner_text('#app'),'can still be found'); eq(x.err,[],'console')
+    with Ctx(b) as x: x.open('m'); [x.btn('Said it without recording') for _ in range(3)]; x.btn('End for today'); x.btn('Home'); ok('Keep his progress safe' not in x.p.inner_text('#app'),'other phones')
+
+@test('The finish: a star for each try, a new milestone once, one good next step, calm when motion is off, nothing for no tries')
+def _(b):
+    def three(x,r): [x.btn('Said it without recording') for _ in range(3)]; x.btn(r,exact=True)
+    with Ctx(b) as x:
+        x.p.evaluate("explore('sh','shoe')"); three(x,'Clear'); eq(x.p.locator('.stars span').count(),3,'stars'); ok('New milestone: First steps' in x.p.inner_text('#app'),'milestone'); eq(x.p.get_by_text('Try silly phrases').count(),0,'one clear rating is not enough')
+        x.p.evaluate("explore('sh','fish')"); three(x,'Clear'); ok('New milestone' not in x.p.inner_text('#app'),'milestone only once'); x.btn('SH is clear. Try silly phrases'); eq(x.p.evaluate('q.map(v=>v.id+" "+!!v.marked)'),['sh true']*3,'opens SH phrases'); [three(x,'Needs help') for _ in range(3)]; eq(x.p.locator('.stars span').count(),9,'nine'); ok('New milestone: Practice explorer' in x.p.inner_text('#app'),'second milestone'); x.btn('More silly phrases'); ok('Pick a sound' in x.p.inner_text('#app'),'more')
+        x.p.evaluate("explore('m','ma')"); x.btn('End for today'); eq(x.p.locator('.cheer,.stars,.bits').count(),0,'no tries, no party'); ok('Take a break whenever you need.' in x.p.inner_text('#app'),'kind words'); eq(x.err,[],'console')
+    for w in(320,390):
+        with Ctx(b,w=w,h=700) as x: x.p.evaluate("go('practice',planWorkout())"); [three(x,'Almost') for _ in range(x.p.evaluate('q.length'))]; ok(x.p.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'fits at {w}')
+    with Ctx(b,reduced_motion='reduce') as x: x.open('m'); three(x,'Clear'); eq(x.p.evaluate("[getComputedStyle(document.querySelector('.cheer')).animationName,getComputedStyle(document.querySelector('.stars span')).animationName,getComputedStyle(document.querySelector('.bits')).display]"),['none','none','none'],'calm')
+
+@test('Silly phrases put his focus sounds first')
+def _(b):
+    with Ctx(b,store={'targets':['l','vowels','gone'],'events':[],'history':[],'ratings':{},'bank':[],'age':'4'}) as x: x.btn('Silly phrases'); eq(x.p.locator('.grid').first.locator('button').all_inner_texts(),['L','AH','EE','OO'],'focus'); eq(x.p.locator('.grid').nth(1).locator('button').count(),30,'all'); x.p.locator('.grid button').first.click(); eq(x.p.evaluate('q[0].id'),'l','opens L')
+    with Ctx(b,store={'targets':['gone'],'events':[],'history':[],'ratings':{},'bank':[],'age':'4'}) as x: x.btn('Silly phrases'); eq(x.p.locator('.grid').count(),1,'unknown targets make no empty section')
+
 @test('Slow or failed download: the right still shows at once, and the page does not jump')
 def _(b):
     with Ctx(b) as x:
@@ -366,23 +445,25 @@ def _(b):
 if __name__=='__main__':
     only=os.environ.get('ONLY'); t0=time.time()
     with sync_playwright() as p:
-        b=p.chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']); v=b.version
+        b=p.chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']) if KIND=='chromium' else getattr(p,KIND).launch(); v=b.version
         for n,f in T:
             if only and only.lower() not in n.lower(): continue
+            if KIND!='chromium' and n.startswith(FAKE): continue
             t=time.time()
             try: note=f(b); res.append((True,n,note))
             except Exception as e: res.append((False,n,(str(e) or repr(e)).split('\n')[0][:400])); traceback.print_exc() if os.environ.get('TRACE') else None
             print(('PASS ' if res[-1][0] else 'FAIL ')+n+(f'  [{res[-1][2]}]' if res[-1][2] else '')+f'  {time.time()-t:.1f}s',flush=True)
         if SHOTS:
-            for i in('home','f','l','s','th','m','r','stop','oo','phrases','phrase'):
+            for i in('home','f','l','s','th','m','r','stop','oo','phrases','phrase','finish'):
                 with Ctx(b,device_scale_factor=2) as x:
                     if i=='stop': x.open('blends',1)
                     elif i=='oo': x.open('vowels',2)
                     elif i=='phrases': x.btn('Silly phrases')
                     elif i=='phrase': x.p.evaluate("silly('sh','shah')")
+                    elif i=='finish': x.p.evaluate("silly('sh','');for(let c=0;c<3;c++){for(let k=0;k<3;k++)advanceRep('manual');next('clear')}")
                     elif i!='home': x.open(i)
                     if i!='home': x.ready(); x.p.wait_for_timeout(1500)
                     else: x.p.wait_for_function("document.querySelector('.intro img').complete")
                     x.p.screenshot(path=str(SHOTS/f'{i}.png'))
         b.close()
-    bad=[r for r in res if not r[0]]; print(f'\n{len(res)-len(bad)} of {len(res)} passed · Chromium {v} · {time.time()-t0:.0f}s'); sys.exit(bool(bad))
+    bad=[r for r in res if not r[0]]; print(f'\n{len(res)-len(bad)} of {len(res)} passed · {KIND.title()} {v} · {time.time()-t0:.0f}s'); sys.exit(bool(bad))
