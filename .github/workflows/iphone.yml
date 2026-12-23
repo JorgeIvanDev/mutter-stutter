@@ -1,0 +1,30 @@
+name: iPhone check
+# Opens the app in the real iPhone Safari, on a simulated iPhone, whenever it changes.
+on:
+  push:
+    branches: ['**']
+    paths: ['index.html', 'sw.js', 'manifest.webmanifest', 'mouth/**', 'tools/test_iphone.py', '.github/workflows/iphone.yml']
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: What is here
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "iOS|iPhone" | head -30
+          python3 --version
+      - name: Test
+        run: |
+          sudo safaridriver --enable
+          python3 tools/test_iphone.py . shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-shots
+          path: shots
+          if-no-files-found: ignore
