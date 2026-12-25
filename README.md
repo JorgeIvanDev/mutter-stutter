@@ -4,9 +4,10 @@ Parent-guided speech practice for ages 4 to 5. One static page: no build step, n
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app (V0.11.1) |
+| `index.html` | The whole app (V0.12.0) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Opening without a signal, and the Home Screen app |
 | `mouth/v1/` | 27 looping mouth animations, a still for each, the home character, `manifest.json` |
+| `fun/v1/` | The star and the bubble for the rewards |
 | `docs/REVIEW.md` | What changed since V0.9.1, test results, known gaps |
 | `docs/SOURCES.md` | Source for every mouth shape and for the phrase rules |
 | `docs/PHRASES.md` | All 120 silly phrases, for people to read through |
@@ -42,10 +43,11 @@ Needs OpenCV, NumPy, SciPy and Pillow, plus the folder with `sheet-1.png` to `sh
     python3 panels.py /path/to/artwork
     python3 render.py                # all sounds, about 6 minutes on 2 cores
     python3 hero.py /path/to/artwork/sheet-1.png out/hero.webp
+    python3 fun.py ../../fun/v1      # the star and the bubble; needs no artwork
 
 ## Publishing rules
 
 - This repository deploys to its own Vercel project, `mutter-stutter-preview`. Do not connect it to `mutter-stutter`, the live app.
 - `ignoreCommand` in `vercel.json` makes Vercel skip production builds, so merging to `main` releases nothing. Remove that line when you want to release from Git.
-- Files in `mouth/v1/` are cached for a year, and `sw.js` keeps its own copy. Put changed art in `mouth/v2/`.
+- Files in `mouth/v1/` and `fun/v1/` are cached for a year, and `sw.js` keeps its own copy. Put changed art in `mouth/v2/` or `fun/v2/`.
 - One preview link never changes and always shows the newest `main`. GitHub updates it after every merge (`latest.yml`): https://mutter-stutter-preview-git-latest-jorgeivandevs-projects.vercel.app

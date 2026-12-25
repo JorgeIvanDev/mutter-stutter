@@ -59,11 +59,15 @@ try{
  await say('phone',{ua:navigator.userAgent,size:innerWidth+' x '+innerHeight,secure:isSecureContext,standalone:navigator.standalone,wakeLock:'wakeLock'in navigator,serviceWorker:'serviceWorker'in navigator,persist:!!(navigator.storage&&navigator.storage.persist),balance:CSS.supports('text-wrap','balance'),microphone:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),mp4:!!self.MediaRecorder&&MediaRecorder.isTypeSupported('audio/mp4'),share:'share'in navigator});
  speechSynthesis.getVoices();await wait(2500);const v=[...w.speechSynthesis.getVoices()].filter(v=>/^en/i.test(v.lang)),old=v.find(v=>v.localService&&/^en[-_]US/i.test(v.lang)),best=run('bestVoice(speechSynthesis.getVoices())');
  await say('voices',{list:v.map(v=>[v.name,v.lang,v.localService,v.default,v.voiceURI]),old:old&&old.name+' '+old.voiceURI,best:best&&best.name+' '+best.voiceURI});
- const wide=[];for(const m of ['home','phrases','bank','checks','coach','results','history','keep']){run("nav('"+m+"')");await wait(60);if(w.document.documentElement.scrollWidth>w.innerWidth)wide.push(m)}await say('screens',{wide});
+ const wide=[];for(const m of ['home','phrases','bank','checks','coach','results','history','keep','stickers']){run("nav('"+m+"')");await wait(60);if(w.document.documentElement.scrollWidth>w.innerWidth)wide.push(m)}await say('screens',{wide});
  run("silly('sh','')");await wait(300);const lock=await run("Promise.resolve(awake).then(l=>l?(l.released?'released':'held'):'refused')");run("nav('home')");await say('lock',{lock,after:run('awake===null')});
  const slow=[];for(const [id,p] of run("D.flatMap(d=>d.id==='vowels'||d.id==='blends'?d.syll.map(x=>[d.id,x]):[[d.id,d.syll[0]]])")){run("explore('"+id+"','"+p+"')");let t=0;while(t++<80&&![...w.document.querySelectorAll('#models img')].every(i=>i.complete&&i.naturalWidth))await wait(100);if(t>80)slow.push(id+' '+p)}await say('art',{slow});
  for(const id of ['f','l','th','r']){run("explore('"+id+"',D.find(d=>d.id==='"+id+"').syll[0])");w.scrollTo(0,0);await wait(600);const r=w.document.querySelector('.loop-coach').getBoundingClientRect();await say('moving',{id,box:[r.left/innerWidth,r.top,r.right/innerWidth,r.bottom],w:innerWidth})}
  run("silly('sh','');for(let c=0;c<3;c++){for(let k=0;k<3;k++)advanceRep('manual');next('clear')}");w.scrollTo(0,0);await wait(900);await say('finish',{stars:w.document.querySelectorAll('.stars span').length});
+ run("explore('f','fa')");w.scrollTo(0,120);run("advanceRep('manual')");await wait(1500);
+ const star=()=>[...w.document.querySelectorAll('.bubble:not(.gone)')].find(e=>e.what==='star'),spot=()=>{const e=star(),r=e.getBoundingClientRect(),t=w.document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {box:[r.left,r.top,r.right,r.bottom],hit:!!t&&t.closest('.bubble')===e}},sum=()=>w.document.querySelector('.purse').textContent;
+ const first=spot();await wait(500);const still=w.document.getAnimations();still.forEach(m=>m.pause());const then=spot(),a=new w.Audio(URL.createObjectURL(run('sound(TUNES.try3)')));a.muted=true;const plays=await Promise.race([a.play().then(()=>wait(400)).then(()=>a.currentTime>0?'plays':'does not move'),wait(5000).then(()=>'no answer')]).catch(e=>e.name);
+ await say('bubbles',{first,then,w:innerWidth,count:w.document.querySelectorAll('.bubble').length,sum:sum(),plays});still.forEach(m=>m.play());star().dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));await wait(1600);await say('popped',{sum:sum(),stars:run('stars()'),left:!!star()});
  run("nav('home')");await say('advice',{shown:w.document.getElementById('app').textContent.includes('Keep his progress safe')});
  const reg=await Promise.race([navigator.serviceWorker?navigator.serviceWorker.ready:null,wait(8000)]);await say('offline-ready',{ready:!!reg,records:run('s.events.length')});
  f.src='./?again';await new Promise(r=>f.onload=r);await wait(500);const w2=f.contentWindow;await say('offline',{opens:w2.document.getElementById('app')?w2.document.getElementById('app').textContent.includes('Train your'):false,records:w2.eval('s.events.length')});
@@ -282,6 +286,24 @@ def _():
     ok(d['stars'] == 9, d)
 
 
+@check('Star bubbles rise, can be touched where he sees them, and the star reaches his total')
+def _():
+    d = heard('bubbles')
+    im = picture(udid)
+    im.save(SHOTS / 'bubbles.png') if SHOTS else None
+    GO_ON.put(1)
+    p = heard('popped')
+    GO_ON.put(1)
+    scale, box = im.width / d['w'], d['then']['box']
+    seen = im.crop((int(box[0] * scale), int(box[1] * scale), int(box[2] * scale), int((box[3] + 120) * scale)))      # Safari's own bars push the page down a little
+    gold = sum(n for n, (r, g, b) in seen.getcolors(1 << 24) if r > 235 and 160 < g < 235 and b < 90) / scale ** 2
+    ok(d['first']['hit'] and d['then']['hit'] and box[1] < d['first']['box'][1] - 10, d)
+    ok(gold > 250, f'only {gold:.0f} square points of gold where the star should be')
+    ok(d['count'] == 5 and d['sum'] == '9' and p == {'sum': '10', 'stars': 10, 'left': False}, (d, p))
+    ok(d['plays'] == 'plays', 'chime: ' + str(d['plays']))
+    return f"{gold:.0f} square points of gold; total 9 to 10; chime {d['plays']} (tested silent: this check cannot tap)"
+
+
 @check('An iPhone parent sees how to keep his progress safe')
 def _():
     d = heard('advice')
@@ -303,7 +325,7 @@ def _():
     finally:
         Files.do_GET, globals()['APP'] = old, app
         GO_ON.put(1)
-    ok(got['opens'] and got['records'] == d['records'] >= 9, got)
+    ok(got['opens'] and got['records'] == d['records'] >= 10, got)
 
 
 @check('No script errors')
