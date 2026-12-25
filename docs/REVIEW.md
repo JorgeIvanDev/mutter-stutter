@@ -119,7 +119,7 @@ The damage and no-room tests fail on V0.9.2, as they should.
 | Separate Vercel preview | Link and deployment ID are in the pull request |
 | Production builds from this repository | Switched off by `ignoreCommand` in `vercel.json`. Vercel labels a new project's first build Production, and the guard skipped it, so `mutter-stutter-preview` has no production deployment |
 | Safari's engine | The suite passes in WebKit on GitHub, apart from tests that need a pretend microphone |
-| iPhone Safari, simulated (iPhone 16, iOS 26.2) | Passes: opens, natural voice, every screen fits, all mouth pictures load, mouths move, the finish, works with the server off, no script errors. Recording and camera could not be tested there |
+| iPhone Safari, simulated (iPhone 16 on iOS 26.2, iPhone 17 on iOS 26.5) | V0.12.0 passes on both: opens, natural voice, every screen fits, all mouth pictures load, mouths move, the finish, star bubbles rise and pop where he sees them, the star reaches the total, the chime plays (tested silent), works with the server off, no script errors. Recording and camera could not be tested there |
 | A real iPhone | **Not checked here.** The owner's son uses the app and enjoys it. Recording, listening back, the new sounds and the Home Screen steps still need a person with the phone to confirm them |
 | Speech-language pathologist review | **Not done** |
 
