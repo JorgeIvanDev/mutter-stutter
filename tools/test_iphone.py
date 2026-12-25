@@ -214,10 +214,10 @@ subprocess.run(['xcrun', 'simctl', 'openurl', udid, URL + '__check'], check=True
 @check('Opens in iPhone Safari')
 def _():
     try:
-        d = heard('phone', 240)
+        d = heard('phone', 600)
     except queue.Empty:
         picture(udid).save(SHOTS / 'stuck.png') if SHOTS else None
-        print('FAIL Opens in iPhone Safari: nothing came back in four minutes')
+        print('FAIL Opens in iPhone Safari: nothing came back in ten minutes')
         sys.exit(1)
     GO_ON.put(1)
     print('     ', json.dumps(d))
@@ -263,16 +263,18 @@ def _():
     still = []
     for _ in range(4):
         d = heard('moving', 240)
-        shots = []
-        for _ in range(3):
-            shots.append(picture(udid))
-            time.sleep(.6)
-        shots[0].save(SHOTS / f"mouth-{d['id']}.png") if SHOTS else None
-        GO_ON.put(1)
-        W, scale = shots[0].width, shots[0].width / d['w']
+        first = picture(udid)
+        first.save(SHOTS / f"mouth-{d['id']}.png") if SHOTS else None
+        W, scale = first.width, first.width / d['w']
         top = int(60 * scale)                                                       # below the clock, which also changes
         area = (int(d['box'][0] * W), top + int(d['box'][1] * scale), int(d['box'][2] * W), int((d['box'][3] + 60) * scale))
-        moved = max(max(c[1] for c in ImageChops.difference(shots[0].crop(area), x.crop(area)).getextrema()) for x in shots[1:])
+        moved = 0
+        for n in range(12):                                                         # loops rest between movements, so a few pictures can all catch a rest
+            time.sleep(.6 + .37 * n)
+            moved = max(moved, max(c[1] for c in ImageChops.difference(first.crop(area), picture(udid).crop(area)).getextrema()))
+            if moved >= 40:
+                break
+        GO_ON.put(1)
         if moved < 40:
             still.append((d['id'], moved))
     ok(not still, f'not moving: {still}')

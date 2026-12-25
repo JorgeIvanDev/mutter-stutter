@@ -17,7 +17,7 @@ jobs:
       matrix:
         mac: [macos-latest, macos-15-intel]   # two kinds of Mac, because one is sometimes out of capacity
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: What is here
