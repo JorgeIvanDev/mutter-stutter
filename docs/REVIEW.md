@@ -1,6 +1,38 @@
-# V0.11.1 for independent review
+# V0.12.0 for independent review
 
-## New in this version: better on a real phone
+## New in this version: star bubbles, a star total and stickers
+
+The owner's son enjoys the app. The owner asked for "a little sound or stars or something that pops up", then for stars or stickers that add up, and settled on bubbles.
+
+| What he sees | When |
+|---|---|
+| A star in a bubble rises in front of the mouth picture with a few plain bubbles and a soft chime. He can pop them with a finger. The star flies to his total | After every practice try that counts: Next repetition, Finish set, or Said it without recording. Never after Skip rep |
+| A sticker bubble joins them | Every tenth star |
+| Plain bubbles and a short tune, then his total and any new sticker | On the finish screen |
+| My stickers: 48 picture words. Tapping one says its name | From Home, at any time |
+
+- **Stars count tries, never accuracy.** The rating has no effect. A test gives each of the four answers and compares the whole result. Sound checks show plain bubbles and give no stars, because those tries were never part of the practice total.
+- **Nothing new is saved about him.** The total is counted from the practice tries already in `mutter-v1`, so earlier practice counts and a backup carries it. The one new stored item is `mutter-quiet`, the setting of the sound button (🔔 on the practice card).
+- **His voice comes first.** Record removes the bubbles and stops any sound. Nothing sounds while he records, while a recording plays back, or while Hear it is talking.
+- **Nothing waits for the bubbles.** A bubble he leaves alone pops by itself, without a sound.
+- **With Reduce Motion on,** bubbles stand still and fade, and nothing flies.
+
+**The page also moves in three places now.** Before, it stayed wherever the last tap left it.
+
+| When | What it does |
+|---|---|
+| A new word, or the finish | Scrolls up only if its top is off the screen. The cheer used to open partly hidden |
+| After a try | Slides the mouth picture back into view if it was scrolled away, but never so far that the next buttons leave the screen |
+| Any other screen | Opens at its top |
+
+**Look hardest at these two:**
+
+1. **`launch()` and `burst()`.** Bubbles sit in a layer over the page. A tap on a bubble must never reach the button behind it, and a tap anywhere else must reach the page. Tests cover quick taps and a long press.
+2. **Sound on a real iPhone.** The sounds are worked out in the page as short WAV clips and played by ordinary audio players, because Web Audio goes quiet with the iPhone's silent switch ([WebKit 237322](https://bugs.webkit.org/show_bug.cgi?id=237322)). Safari lets a page start a player only from a finished tap, and a pop starts when the finger lands. So the pop players are prepared inside the tap on the practice button, which lifts that rule for each player ([WebKit 134925](https://bugs.webkit.org/show_bug.cgi?id=134925)). If Safari still refuses, the pop sounds when the finger lifts. **Nobody has heard this on a phone yet.**
+
+`tools/mouth/fun.py` draws the star and the bubble. The stickers are the phone's own emoji with a white edge, so they look a little different on each make of phone.
+
+## Better on a real phone (V0.11.0)
 
 The owner asked what would make the app better, and to build and merge it. These came first because they affect every session on an iPhone.
 
@@ -11,7 +43,7 @@ The owner asked what would make the app better, and to build and merge it. These
 | iPhones list robot and joke voices to web pages, and "Hear it" took the first American voice | `bestVoice()` picks a natural American voice. Robots are the last resort, and joke voices are never used |
 | The phone dims and locks while he watches the mouth | The screen stays on during practice and sound checks only |
 | Each new card waited for its animation | The next card's animation is fetched while he works on this one |
-| Nothing opened without a signal | `sw.js` keeps the page and every animation already seen. On the Home Screen, all 54 pictures are saved once, about 8 MB |
+| Nothing opened without a signal | `sw.js` keeps the page and every animation already seen. On the Home Screen, every picture is saved once, about 8 MB |
 
 Finishing a session now shows the character, a star for each try, any new milestone, and one next step. After two Clear ratings in a row for a sound in single words, that step is silly phrases for the same sound. Stars count tries, never accuracy. With Reduce Motion on, nothing moves.
 
@@ -82,13 +114,13 @@ The damage and no-room tests fail on V0.9.2, as they should.
 | Painted loops for every supported sound | Done: 27 loops, all animated, none static |
 | Built into the real practice card | Done. No play buttons, popups or extra screens |
 | Drawn (vector) faces | Removed from every screen |
-| Tests on the real app | 38 of 38 passed in Chromium (`docs/test-results.txt`) |
+| Tests on the real app | 47 of 47 passed in Chromium (`docs/test-results.txt`) |
 | Production (`mutter-stutter.vercel.app`) | Not touched |
 | Separate Vercel preview | Link and deployment ID are in the pull request |
 | Production builds from this repository | Switched off by `ignoreCommand` in `vercel.json`. Vercel labels a new project's first build Production, and the guard skipped it, so `mutter-stutter-preview` has no production deployment |
 | Safari's engine | The suite passes in WebKit on GitHub, apart from tests that need a pretend microphone |
 | iPhone Safari, simulated (iPhone 16, iOS 26.2) | Passes: opens, natural voice, every screen fits, all mouth pictures load, mouths move, the finish, works with the server off, no script errors. Recording and camera could not be tested there |
-| A real iPhone | **Not done.** Recording, listening back, loudness and the Home Screen steps need a person with the phone |
+| A real iPhone | **Not checked here.** The owner's son uses the app and enjoys it. Recording, listening back, the new sounds and the Home Screen steps still need a person with the phone to confirm them |
 | Speech-language pathologist review | **Not done** |
 
 ## Check these first
@@ -172,4 +204,4 @@ Each sound also has a `-still.webp`. It appears while the loop downloads, if the
 
 ## What the tests cover
 
-Every sound on its own card, seven screen widths and landscape, three recorded reps with playback, the 12-second limit, refused microphone and camera, mirror, sound check and targets, My Words with unsafe text, milestones, backup and restore with bad files, sync lab, reduced motion, older, damaged and unreadable saved data, a full store, slow and failed downloads, and a check that nothing is sent anywhere. All data was synthetic. The microphone and camera were Chromium's built-in fakes.
+Every sound on its own card, seven screen widths and landscape, three recorded reps with playback, the 12-second limit, refused microphone and camera, mirror, sound check and targets, My Words with unsafe text, milestones, star bubbles, the star total, stickers, sounds on and off, backup and restore with bad files, sync lab, reduced motion, older, damaged and unreadable saved data, a full store, slow and failed downloads, and a check that nothing is sent anywhere. All data was synthetic. The microphone and camera were Chromium's built-in fakes.

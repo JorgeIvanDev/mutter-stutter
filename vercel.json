@@ -2,7 +2,7 @@
   "ignoreCommand": "[ \"$VERCEL_ENV\" != preview ]",
   "headers": [
     {
-      "source": "/mouth/v1/(.*)",
+      "source": "/(mouth|fun)/v1/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

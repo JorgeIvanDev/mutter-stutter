@@ -3,7 +3,7 @@ name: iPhone check
 on:
   push:
     branches: ['**']
-    paths: ['index.html', 'sw.js', 'manifest.webmanifest', 'mouth/**', 'icons/**', 'tools/test_iphone.py', '.github/workflows/iphone.yml']
+    paths: ['index.html', 'sw.js', 'manifest.webmanifest', 'mouth/**', 'fun/**', 'icons/**', 'tools/test_iphone.py', '.github/workflows/iphone.yml']
   workflow_dispatch:
 concurrency:
   group: iphone-${{ github.ref }}

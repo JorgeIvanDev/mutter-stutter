@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end tests for Mutter Stutter V0.11.1, run in real Chromium against the real app (not a fixture).
+"""End-to-end tests for Mutter Stutter V0.12.0, run in real Chromium against the real app (not a fixture).
 
 usage: test_app.py APP_DIR BASELINE_DIR [SHOT_DIR]
 Synthetic data and Chromium's fake microphone/camera only. Exits non-zero if anything fails.
@@ -26,8 +26,8 @@ class U{constructor(t){this.text=t}};window.SpeechSynthesisUtterance=U;
 Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[v],speak:u=>window.__spoken.push(u.text),cancel(){}},configurable:true})})()'''
 DENY="navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('no','NotAllowedError'))"
 COPIES="Object.keys(localStorage).filter(k=>k.startsWith('mutter-v1-damaged-'))"
-TOUR="""()=>{for(const m of ['home','phrases','bank','checks','coach','results','history','keep'])nav(m);weekly();for(const go of [()=>daily(),()=>check('f'),()=>check('m'),()=>silly('f','fa')]){go();for(let k=0;k<3;k++)advanceRep('manual');next('help')}nav('history');nav('home')}"""
-KIND=os.environ.get('BROWSER','chromium'); FAKE=('Side by side with your V0.9.1','Three recorded reps','Recording stops','Mirror','Fixed: leaving','Private','Microphone or camera refused','Silly phrases: record','Screen stays')      # need Chromium's fake microphone, camera or full control of the page clock
+TOUR="""()=>{for(const m of ['home','phrases','bank','checks','coach','results','history','keep','stickers'])nav(m);weekly();for(const go of [()=>daily(),()=>check('f'),()=>check('m'),()=>silly('f','fa')]){go();for(let k=0;k<3;k++)advanceRep('manual');next('help')}nav('history');nav('home')}"""
+KIND=os.environ.get('BROWSER','chromium'); FAKE=('Side by side with your V0.9.1','Three recorded reps','Recording stops','Mirror','Fixed: leaving','Private','Microphone or camera refused','Silly phrases: record','Screen stays','His voice comes first')      # need Chromium's fake microphone, camera or full control of the page clock
 res=[]; T=[]
 def test(name):
     def d(f): T.append((name,f)); return f
@@ -35,7 +35,7 @@ def test(name):
 class Ctx:
     """fresh browser profile; collects console errors and every request"""
     def __init__(s,b,url=NEW,w=390,h=844,init=(),store=None,service_workers='block',**k):
-        s.c=b.new_context(viewport={'width':w,'height':h},accept_downloads=True,service_workers=service_workers,**({'permissions':['microphone','camera']} if KIND=='chromium' else {'has_touch':True,'is_mobile':w<768}),**k); s.p=s.c.new_page(); s.err=[]; s.req=[]
+        s.c=b.new_context(**{'viewport':{'width':w,'height':h},'accept_downloads':True,'service_workers':service_workers,**({'permissions':['microphone','camera']} if KIND=='chromium' else {'has_touch':True,'is_mobile':w<768}),**k}); s.p=s.c.new_page(); s.err=[]; s.req=[]
         s.p.on('pageerror',lambda e:s.err.append(str(e))); s.p.on('console',lambda m:s.err.append(m.text) if m.type=='error' else None); s.p.on('request',lambda r:s.req.append((r.method,r.url)))
         for i in init: s.p.add_init_script(i)
         if store is not None: s.p.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('mutter-v1',%s)}"%json.dumps(store if isinstance(store,str) else json.dumps(store)))
@@ -132,7 +132,7 @@ def _(b):
 
 @test('Side by side with V0.9.1: cue, parent cue, example word and every button read the same for all sounds')
 def _(b):
-    js="""()=>D.flatMap(d=>[...new Set([...d.syll,...d.words])].map(p=>{go('practice',[item(d,p)]);const t=q=>[...document.querySelectorAll(q)].map(e=>e.textContent);return [d.id,p,t('#models .cue'),t('#models details'),t('#models>p:not(.cue)'),t('#app button')]}))"""
+    js="""()=>D.flatMap(d=>[...new Set([...d.syll,...d.words])].map(p=>{go('practice',[item(d,p)]);const t=q=>[...document.querySelectorAll(q)].map(e=>e.textContent);return [d.id,p,t('#models .cue'),t('#models details'),t('#models>p:not(.cue)'),t('#app button:not([data-new])')]}))"""
     r=[]
     for u in(OLD,NEW):
         with Ctx(b,u) as x: r.append(x.p.evaluate(js))
@@ -380,14 +380,14 @@ def _(b):
     with Ctx(b,reduced_motion='reduce') as x: x.p.evaluate("silly('sh','');q[1]=item(D.find(d=>d.id==='z'),'zoo')"); x.p.wait_for_timeout(1800); ok(not any('mouth-z' in r[1] for r in x.req),'no loops fetched when motion is off')
 
 def app_copy(td):
-    import shutil; d=Path(td)/'app'; d.mkdir(); [shutil.copy(APP/f,d/f) for f in('index.html','sw.js','manifest.webmanifest')]; [shutil.copytree(APP/f,d/f) for f in('mouth','icons')]; return d
+    import shutil; d=Path(td)/'app'; d.mkdir(); [shutil.copy(APP/f,d/f) for f in('index.html','sw.js','manifest.webmanifest')]; [shutil.copytree(APP/f,d/f) for f in('mouth','icons','fun')]; return d
 @test('No signal: after one visit the app opens and practice works with the server gone; a new version still gets through')
 def _(b):
     with tempfile.TemporaryDirectory() as td:
         d=app_copy(td); srv=S(('127.0.0.1',0),functools.partial(Q,directory=str(d))); port=srv.server_port; threading.Thread(target=srv.serve_forever,daemon=True).start()
         with Ctx(b,f'http://127.0.0.1:{port}/',service_workers='allow',init=[VOICE]) as x:
             x.p.evaluate('navigator.serviceWorker.ready.then(()=>1)'); x.p.reload(); x.p.wait_for_function('navigator.serviceWorker.controller'); x.open('f'); x.ready(); x.p.wait_for_timeout(400); srv.shutdown(); srv.server_close()
-            x.p.reload(); ok('Train your' in x.p.inner_text('#app'),'opens'); x.open('f'); x.ready(); eq(x.loops(),['mouth-f.webp'],'a sound seen before still moves'); x.btn('Said it without recording'); eq(x.data()['events'][-1]['value'],'manual','saved'); x.open('zh'); x.p.wait_for_timeout(500); ok(x.p.locator('#record').is_enabled(),'a sound never seen: practice still works')
+            x.p.reload(); ok('Train your' in x.p.inner_text('#app'),'opens'); x.open('f'); x.ready(); eq(x.loops(),['mouth-f.webp'],'a sound seen before still moves'); x.btn('Said it without recording'); eq(x.data()['events'][-1]['value'],'manual','saved'); x.p.wait_for_function("[...document.querySelectorAll('.sky img')].every(i=>i.complete&&i.naturalWidth>0)",timeout=3000); ok(x.p.evaluate("caches.match('fun/v1/bubble.webp').then(r=>!!r)"),'star bubble too'); x.open('zh'); x.p.wait_for_timeout(500); ok(x.p.locator('#record').is_enabled(),'a sound never seen: practice still works')
             h=(d/'index.html').read_text(encoding='utf-8'); ver=re.search(r'V\d+\.\d+\.\d+',h)[0]; (d/'index.html').write_text(h.replace(ver,'V9.9.9'),encoding='utf-8'); srv=S(('127.0.0.1',port),functools.partial(Q,directory=str(d))); threading.Thread(target=srv.serve_forever,daemon=True).start()
             x.p.reload(); ok('V9.9.9' in x.p.inner_text('header'),'new version shows at once'); eq(len(x.data()['events']),1,'progress kept'); srv.shutdown(); srv.server_close(); x.p.reload(); ok('V9.9.9' in x.p.inner_text('header'),'and is the one saved')
             class Down(Q):
@@ -397,12 +397,12 @@ def _(b):
                 def do_GET(s): time.sleep(7); super().do_GET()
             srv.shutdown(); srv.server_close(); srv=S(('127.0.0.1',port),functools.partial(Slow,directory=str(d))); threading.Thread(target=srv.serve_forever,daemon=True).start(); at=time.time(); x.p.reload(wait_until='domcontentloaded'); ok('V9.9.9' in x.p.inner_text('header') and time.time()-at<6,'a very slow signal gives the saved copy after four seconds'); srv.shutdown(); srv.server_close()
 
-@test('Home Screen app: saves all 54 pictures for offline use, asks to keep its data, and shows no Safari advice')
+@test('Home Screen app: saves all 56 pictures for offline use, asks to keep its data, and shows no Safari advice')
 def _(b):
     keep="Object.defineProperty(navigator.storage,'persist',{value:()=>{window.__persist=(window.__persist||0)+1;return Promise.resolve(true)},configurable:true})"; ev=[{'type':'rep','id':'m','word':'ma','value':'manual','at':int(time.time()*1000)-k} for k in range(5)]; st={'events':ev,'history':[],'targets':[],'ratings':{},'bank':[],'age':'4'}
     with Ctx(b,service_workers='allow',init=[HOMESCREEN,keep],store=st) as x:
         end=time.time()+30
-        while x.p.evaluate("caches.open('mutter-art-v1').then(c=>c.keys()).then(k=>k.length)")<54: ok(time.time()<end,'all saved in 30 s'); x.p.wait_for_timeout(100)
+        while x.p.evaluate("caches.open('mutter-art-v1').then(c=>c.keys()).then(k=>k.length)")<56: ok(time.time()<end,'all saved in 30 s'); x.p.wait_for_timeout(100)
         eq(x.p.evaluate('__persist'),1,'asked once'); ok('Keep his progress safe' not in x.p.inner_text('#app'),'no advice'); x.btn('Progress'); eq(x.p.get_by_text('Keep it safe on the Home Screen').count(),0,'no advice in Progress'); n=len(x.req); x.p.reload(); x.p.wait_for_timeout(1200); eq([r[1] for r in x.req[n:] if '/mouth/v1/mouth-' in r[1]],[],'not fetched again'); eq(x.err,[],'console')
     m=json.loads((APP/'manifest.webmanifest').read_text()); ok(m['display']=='standalone' and all(Image.open(APP/i['src']).size==tuple(int(v) for v in i['sizes'].split('x')) for i in m['icons']),'manifest'); eq(Image.open(APP/'icons/icon-180.png').size,(180,180),'iPhone icon'); eq(Image.open(APP/'icons/icon-180.png').mode,'RGB','no see-through corners')
 
@@ -424,6 +424,95 @@ def _(b):
     for w in(320,390):
         with Ctx(b,w=w,h=700) as x: x.p.evaluate("go('practice',planWorkout())"); [three(x,'Almost') for _ in range(x.p.evaluate('q.length'))]; ok(x.p.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'fits at {w}')
     with Ctx(b,reduced_motion='reduce') as x: x.open('m'); three(x,'Clear'); eq(x.p.evaluate("[getComputedStyle(document.querySelector('.cheer')).animationName,getComputedStyle(document.querySelector('.stars span')).animationName,getComputedStyle(document.querySelector('.bits')).display]"),['none','none','none'],'calm')
+
+SPY="(()=>{window.__rang=[];const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.__rang.push(this.title||'his voice');return p.call(this)}})()"
+BUBBLES="[...document.querySelectorAll('.bubble')].reduce((a,e)=>(a[e.what==='star'?0:e.what?1:2]++,a),[0,0,0])"          # stars, stickers, plain
+WHERE="(()=>{const e=[...document.querySelectorAll('.bubble:not(.gone)')].find(e=>e.what==='star');if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()"
+def made(n): t=int(time.time()*1000); return {'events':[{'type':'rep','id':'m','word':'ma','value':'manual','at':t-(n-k)*60000} for k in range(n)],'history':[],'targets':[],'ratings':{},'bank':[],'age':'4'}
+SAID='Said it without recording'
+
+@test('Star bubbles: one star and a chime for every try, nothing for a skipped rep, the same for every rating, and no stars in the sound check')
+def _(b):
+    ends=set()
+    for r in('Clear','Almost','Needs help','Continue without rating'):
+        with Ctx(b,init=[SPY]) as x:
+            x.open('f')
+            for k in range(3): x.btn(SAID); eq(x.p.evaluate(BUBBLES),[1,0,3+k],f'try {k+1}')
+            eq(x.p.evaluate('__rang'),['try1','try2','try3'],'chimes'); x.btn(r,exact=True); eq(x.p.evaluate(BUBBLES),[0,0,9],'finish'); ends.add((x.p.evaluate('stars()'),tuple(x.p.evaluate('__rang')),x.p.inner_text('#app'))); eq(x.err,[],'console')
+    eq(len(ends),1,'the reward does not depend on the rating')
+    with Ctx(b,init=[SPY]) as x:
+        x.open('f'); x.btn('Skip rep'); eq(x.p.locator('.sky').count(),0,'skip: no bubbles'); x.btn(SAID); x.btn('Skip rep'); eq(x.p.evaluate('[__rang,stars()]'),[['try2'],1],'one try, one star'); x.btn('Home'); eq(x.p.locator('.sky').count(),0,'gone on leaving')
+        x.p.evaluate("check('f')"); x.btn(SAID); eq(x.p.evaluate('['+BUBBLES+',__rang.at(-1),stars()]'),[[0,0,4],'try1',1],'sound check: bubbles, no star'); eq(x.p.locator('.purse').count(),0,'no total'); eq(x.p.evaluate("getComputedStyle(document.querySelector('.rep.done'),'::after').content"),'none','no star on the pill'); eq(x.err,[],'console')
+
+@test('Star bubbles: a finger pops them, the star flies to his total, the ones he leaves pop without a sound, and the screen clears')
+def _(b):
+    with Ctx(b,init=[SPY],store=made(41),has_touch=True,h=659) as x:
+        total="document.querySelector('.purse')?.innerText"; x.open('sh'); x.btn(SAID); x.p.wait_for_timeout(700); eq(x.p.evaluate(total),'41','before'); x.p.touchscreen.tap(*x.p.evaluate(WHERE)); x.p.wait_for_function(total+"==='42'",timeout=3000); g=x.p.evaluate('__rang'); eq((len(g),g[0],g[1][:3],g[2]),(3,'try1','pop','ting'),'sounds')
+        x.p.wait_for_function("!document.querySelector('.sky')",timeout=12000); eq(len(x.p.evaluate('__rang')),3,'the others pop silently'); x.btn(SAID); x.p.wait_for_function(total+"==='43'",timeout=9000); eq((x.p.evaluate('__rang.slice(3)'),x.p.evaluate('stars()')),(['try2'],43),'a star left alone still arrives, without a sound')
+        [x.btn(SAID) for _ in range(1)]; x.btn('Almost',exact=True); [x.p.evaluate("silly('f','fa')") or [x.btn(SAID) for _ in range(3)] for _ in range(3)]; x.p.wait_for_function("!document.querySelector('.sky')",timeout=12000); eq(x.p.evaluate('stars()'),len(x.data()['events'])-1,'fast tapping: every try counted once'); eq(x.err,[],'console')
+    strict="(()=>{window.__rang=[];const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const e=window.event?window.event.type:'none';window.__rang.push(this.title.replace(/\\d/,'')+' '+e);return e==='pointerdown'?Promise.reject(new DOMException('no','NotAllowedError')):p.call(this)}})()"
+    with Ctx(b,init=[strict],has_touch=True,h=659) as x: x.open('sh'); x.btn(SAID); x.p.wait_for_timeout(700); x.p.touchscreen.tap(*x.p.evaluate(WHERE)); x.p.wait_for_timeout(200); eq(x.p.evaluate('__rang.slice(1,3)'),['pop pointerdown','pop touchend'],'a phone that refuses sound on touch gets it when the finger lifts'); eq(x.err,[],'console')
+
+@test('Star bubbles: one in front of a button takes the tap, however long the press; the button behind it is never pressed')
+def _(b):
+    with Ctx(b,init=[VOICE],has_touch=True,h=659) as x:
+        x.open('f'); x.btn(SAID); x.p.wait_for_timeout(900); at=x.p.evaluate("""(()=>{const r=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Hear it')).getBoundingClientRect(),c=[r.left+r.width/2,r.top+r.height/2];document.querySelectorAll('.bubble').forEach(e=>{e.style.animation='none';e.style.width=e.style.height='80px';e.style.left=c[0]-40+'px';e.style.top=c[1]-40+'px'});return c})()""")
+        for left in(3,2,1): x.p.touchscreen.tap(*at); x.p.wait_for_timeout(350); eq((x.p.locator('.bubble').count(),x.p.evaluate('__spoken')),(left,[]),'tap')
+        if KIND=='chromium':
+            c=x.c.new_cdp_session(x.p); c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':at[0],'y':at[1]}]}); x.p.wait_for_timeout(600); c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); x.p.wait_for_timeout(200); eq((x.p.locator('.bubble').count(),x.p.evaluate('__spoken')),(0,[]),'long press')
+        else: x.p.touchscreen.tap(*at); x.p.wait_for_timeout(350)
+        x.p.touchscreen.tap(*at); x.p.wait_for_function("__spoken.length===1",timeout=2000); eq(x.p.evaluate('__spoken'),['fa'],'with no bubble the button works')
+
+@test('His voice comes first: recording clears the bubbles, and nothing sounds while he records, listens back or hears a word')
+def _(b):
+    with Ctx(b,init=[SPY,VOICE]) as x:
+        on="Object.values(players).filter(a=>!a.paused).map(a=>a.title)"; ring="(__rang.length=0,ring('pop1'),__rang.length)"; x.open('f'); x.rec(); x.btn('Next repetition'); eq(x.p.evaluate(on),['try1'],'chime playing'); x.p.click('#record'); x.p.wait_for_function("document.getElementById('record').classList.contains('recording')"); eq((x.p.locator('.sky').count(),x.p.evaluate(on),x.p.evaluate(ring)),(0,[],0),'while he records'); x.p.wait_for_timeout(1500); x.p.click('#record'); x.p.wait_for_function("!document.getElementById('play').disabled")
+        x.p.click('#play'); x.p.wait_for_function("!document.getElementById('audio').paused"); eq(x.p.evaluate(ring),0,'while he listens back'); x.p.wait_for_function("document.getElementById('audio').paused",timeout=9000); eq(x.p.evaluate(ring),1,'afterwards sounds work again')
+        x.btn('Next repetition'); x.btn('Hear it'); eq((x.p.evaluate(on),x.p.evaluate(ring)),([],0),'while a word is said'); x.p.evaluate('talking=0'); x.rec(1500); x.p.click('#play'); x.p.wait_for_function("!document.getElementById('audio').paused"); x.p.evaluate('__rang.length=0'); x.btn('Finish set'); eq((x.p.evaluate('__rang'),x.p.evaluate(BUBBLES),x.p.evaluate("document.getElementById('audio').paused")),([],[1,0,5],False),'last try rated while listening: bubbles, no chime, playback goes on'); eq(x.err,[],'console')
+
+@test('Stars and stickers: the total is every practice try ever saved, ten make a sticker, stickers say their names, and a backup carries them')
+def _(b):
+    st=made(8); st['history']=[{'day':'12/1/2026','attempts':14,'tracked':False}]; seen="[...document.querySelectorAll('.peek i')].map(i=>i.textContent)"
+    with Ctx(b,store=st,init=[SPY,VOICE]) as x:
+        eq((x.p.locator('.shelf').get_attribute('aria-label'),x.p.evaluate(seen),x.p.locator('.shelf .on').count()),('My stickers. 22 stars. Next one in 8 stars',['🚀','🦈','?'],2),'Home'); x.p.click('.shelf'); eq((x.p.locator('.book button').all_inner_texts(),x.p.locator('.slot').count()),(['🚀\nrocket','🦈\nshark'],10),'My stickers'); x.btn('shark'); eq(x.p.evaluate('__spoken'),['shark'],'says its name'); x.p.evaluate('talking=0'); x.btn('Home')
+        x.open('m'); [x.btn(SAID) for _ in range(3)]; x.btn('Clear',exact=True); ok('New sticker' not in x.p.inner_text('#app'),'25: none yet'); [x.p.evaluate("explore('m','moo')") or [x.btn(SAID) for _ in range(3)] for _ in range(1)]; x.p.evaluate('__rang.length=0'); x.btn('Clear',exact=True); x.p.evaluate("explore('m','mee')"); x.btn(SAID); eq(x.p.evaluate(BUBBLES),[1,0,3],'29'); x.btn(SAID); eq(x.p.evaluate('['+BUBBLES+',__rang.at(-1)]'),[[1,1,4],'sticker'],'30: a sticker bubble'); x.btn('End for today'); eq(x.p.locator('.got').all_inner_texts(),['🦁\nNew sticker: lion!'],'finish'); eq(x.p.evaluate(seen),['🚀','🦈','🦁','?'],'and in his collection'); x.p.evaluate("explore('m','mee')"); x.btn(SAID); x.btn('End for today'); eq(x.p.locator('.got').count(),0,'shown once')
+        x.btn('Home'); x.btn('Progress')
+        with x.p.expect_download() as d: x.btn('Export')
+        with Ctx(b) as y: ok(y.p.locator('.shelf').count()==0,'a new phone starts empty'); y.btn('Progress'); y.p.on('dialog',lambda q:q.accept()); y.p.set_input_files('input[type=file]',d.value.path()); y.p.wait_for_function("document.getElementById('status').textContent==='Progress restored.'"); eq(y.p.evaluate('stars()'),x.p.evaluate('stars()'),'same total')
+        eq(x.err,[],'console')
+    for n,gone,first in((470,1,'🚀\nrocket'),(480,0,'🚀\nrocket'),(499,0,'🚀\nrocket ×2')):
+        with Ctx(b,store=made(n)) as x: x.p.evaluate("nav('stickers')"); eq((x.p.locator('.slot').count(),x.p.locator('.book button').first.inner_text(),x.p.locator('.book').locator('> *').count()),(gone,first,48),f'{n} stars')
+
+@test('Sounds off: silent, remembered, bubbles stay, and saved progress is not touched')
+def _(b):
+    with Ctx(b,init=[SPY]) as x:
+        x.open('f'); before=x.data(); x.p.click('#bell'); eq((x.p.inner_text('#bell'),x.p.locator('#bell').get_attribute('aria-pressed'),x.data()==before),('🔕','false',True),'off'); [x.btn(SAID) for _ in range(3)]; eq((x.p.evaluate('__rang'),x.p.evaluate(BUBBLES)),([],[1,0,5]),'silent, with bubbles'); x.btn('Clear',exact=True); eq(x.p.evaluate('__rang'),[],'silent finish'); x.p.reload(); x.open('f'); eq(x.p.inner_text('#bell'),'🔕','remembered'); x.p.click('#bell'); eq((x.p.inner_text('#bell'),x.p.evaluate('__rang')),('🔔',['try1']),'on again, with a sound to show it'); eq(set(x.p.evaluate('Object.keys(localStorage)')),{'mutter-v1','mutter-quiet'},'its own setting'); eq(x.err,[],'console')
+
+@test('Star bubbles with motion turned off: they stay still and fade, nothing flies, the total still counts')
+def _(b):
+    with Ctx(b,reduced_motion='reduce',store=made(21),has_touch=True,h=659) as x:
+        x.open('f'); x.btn(SAID); eq(x.p.evaluate("[...new Set([...document.querySelectorAll('.bubble,.bubble u,.bubble b,.purse')].map(e=>getComputedStyle(e).animationName))].sort()"),['linger','none'],'still'); x.p.wait_for_timeout(1200); a=x.p.evaluate(WHERE); x.p.wait_for_timeout(300); eq(x.p.evaluate(WHERE),a,'does not move'); x.p.touchscreen.tap(*a); eq((x.p.inner_text('.purse'),x.p.locator('.fly,.drop').count()),('22',0),'counted at once, nothing flies'); x.p.wait_for_function("!document.querySelector('.sky')",timeout=12000); eq(x.err,[],'console')
+
+@test('Stars, stickers and bubbles fit: Home, the collection, the card and the finish at five sizes, all 48 sticker names')
+def _(b):
+    for w,h in((320,568),(393,659),(740,360),(768,1024),(1280,800)):
+        with Ctx(b,w=w,h=h,store=made(489)) as x:
+            wide="document.documentElement.scrollWidth<=innerWidth"; ok(x.p.evaluate(wide),f'Home {w}'); ok(x.p.evaluate("(()=>{const a=document.querySelector('.sum'),r=document.createRange();r.selectNodeContents(a);return r.getBoundingClientRect().right<=document.querySelector('.peek').getBoundingClientRect().left+1&&document.querySelector('.peek').scrollWidth<=document.querySelector('.peek').clientWidth+1})()"),f'total and stickers side by side {w}')
+            x.p.evaluate("nav('stickers')"); eq(x.p.evaluate("[...document.querySelectorAll('.book button')].filter(b=>{const r=b.getBoundingClientRect(),t=b.lastChild.getBoundingClientRect();return t.left<r.left+1||t.right>r.right-1||t.height>34}).map(b=>b.textContent)"),[],f'names {w}'); eq(x.p.locator('.book button').count(),48,'all'); ok(x.p.evaluate(wide),f'stickers {w}')
+            x.open('f'); x.btn(SAID); inside="[...document.querySelectorAll('.bubble,.purse,.reveal')].filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth||r.top<-1||r.bottom>innerHeight+9}).map(e=>e.className+JSON.stringify(e.getBoundingClientRect()))"; eq(x.p.evaluate(BUBBLES),[1,1,3],'490: star and sticker'); [eq(x.p.evaluate(inside),[],f'bubbles {w}') or x.p.wait_for_timeout(500) for _ in range(3)]
+            x.p.evaluate("(()=>{const e=[...document.querySelectorAll('.bubble')].find(e=>e.what&&e.what!=='star');burst(sky,e,true)})()"); x.p.wait_for_timeout(700); eq(x.p.evaluate(inside),[],f'sticker shown whole {w}'); x.btn('End for today'); x.p.wait_for_timeout(300); ok(x.p.evaluate(wide),f'finish {w}'); eq(x.err,[],'console')
+
+@test('Each new word and the finish start in view with the buttons in reach; the mouth comes back into view after a try')
+def _(b):
+    with Ctx(b,w=393,h=659) as x:
+        top="(s=>document.querySelector(s).getBoundingClientRect().top)"; x.p.evaluate("go('practice',D.slice(0,3).map(d=>item(d,d.syll[0])))"); x.p.evaluate('scrollTo(0,340)')
+        for _ in range(3): x.btn(SAID)
+        x.btn('Clear',exact=True); y=x.p.evaluate(top+"('.word')"); ok(0<=y<=12,f'next word at {y}'); ok(x.p.evaluate("document.querySelector('#advance button').getBoundingClientRect().bottom<=innerHeight"),'Next repetition in reach')
+        x.p.evaluate('scrollTo(0,120)'); [x.p.evaluate("advanceRep('manual')") for _ in range(3)]; x.p.evaluate("next('clear')"); eq(x.p.evaluate('scrollY'),120,'left alone when the word is already in view'); x.p.evaluate('scrollTo(0,400)'); [x.p.evaluate("advanceRep('manual')") for _ in range(3)]; x.p.wait_for_timeout(800); x.p.evaluate("next('clear')"); y=x.p.evaluate(top+"('.panel')"); ok(0<=y<=12,f'finish at {y}')
+        for gap in(0,40,90,160): x.p.evaluate("explore('m','ma')"); x.p.evaluate('scrollTo(0,9999)'); [x.p.evaluate("advanceRep('manual')") for _ in range(3)]; x.p.wait_for_timeout(gap); x.p.evaluate("next('clear')"); x.p.wait_for_timeout(700); y=x.p.evaluate(top+"('.panel')"); ok(0<=y<=100,f'rated {gap} ms after the last try, while the page still slides: finish at {y}, top never hidden')
+        x.p.evaluate('scrollTo(0,300)'); x.p.evaluate("nav('coach')"); eq(x.p.evaluate('scrollY'),0,'other screens start at the top')
+        for go in("explore('f','fa')","explore('blends','play')","silly('sh','sha')","check('l')"):
+            x.p.evaluate(go); x.p.evaluate('scrollTo(0,9999)'); x.p.evaluate("advanceRep('manual')"); x.p.wait_for_timeout(1100); g=x.p.evaluate("(()=>{const y=s=>document.querySelector(s).getBoundingClientRect();return {mouth:y('#models').top,buttons:y('#advance').bottom-innerHeight,low:Math.max(...[...document.querySelectorAll('.bubble')].map(e=>e.getBoundingClientRect().bottom))-y('.panel .row').top}})()"); ok(g['buttons']<=0,f'{go}: buttons stay {g}'); ok(g['mouth']>=0 or g['buttons']>-10,f'{go}: mouth back in view as far as possible {g}'); ok(g['low']<=2 or 'blends' in go,f'{go}: bubbles stay above the buttons {g}')
 
 @test('Silly phrases put his focus sounds first')
 def _(b):
